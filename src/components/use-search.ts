@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ErrorResponse, SearchResponse } from "../lib/api/search-response";
+import { recallResult, rememberResult } from "../lib/last-search";
 import { MAX_QUERY_LENGTH } from "../lib/search/limits";
 
 const TYPING_PAUSE_MS = 200;
@@ -23,14 +24,28 @@ export interface SearchView {
 
 const IDLE: SearchView = { phase: "idle", data: null, errorMessage: null };
 
+function toApiParams(query: string, state: string, status: string, limit: number): string {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  if (state) params.set("state", state);
+  if (status) params.set("status", status);
+  return params.toString();
+}
+
 export function useSearch({ text, state, status, limit }: SearchInput) {
-  const [view, setView] = useState<SearchView>(IDLE);
-  const [attempt, setAttempt] = useState(0);
   const query = text.trim();
+  const apiParams = toApiParams(query, state, status, limit);
+  const [view, setView] = useState<SearchView>(() => {
+    const data = recallResult(apiParams);
+    return data ? { phase: "done", data, errorMessage: null } : IDLE;
+  });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!query) return setView(IDLE);
     if (query.length > MAX_QUERY_LENGTH) return setView({ ...IDLE, phase: "too_long" });
+
+    const remembered = recallResult(apiParams);
+    if (remembered) return setView({ phase: "done", data: remembered, errorMessage: null });
 
     const abort = new AbortController();
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -43,13 +58,11 @@ export function useSearch({ text, state, status, limit }: SearchInput) {
         abort.abort();
       }, TIMEOUT_MS);
       try {
-        const params = new URLSearchParams({ q: query, limit: String(limit) });
-        if (state) params.set("state", state);
-        if (status) params.set("status", status);
-        const response = await fetch(`/api/search?${params}`, { signal: abort.signal });
+        const response = await fetch(`/api/search?${apiParams}`, { signal: abort.signal });
         const body = (await response.json()) as SearchResponse | ErrorResponse;
         if (abort.signal.aborted) return;
         if ("error" in body) return setView({ ...IDLE, phase: "error", errorMessage: body.error.message });
+        rememberResult(apiParams, body);
         setView({ phase: "done", data: body, errorMessage: null });
       } catch {
         // Aborted because a newer search replaced this one: nothing to report.
@@ -72,7 +85,7 @@ export function useSearch({ text, state, status, limit }: SearchInput) {
       clearTimeout(timeout);
       abort.abort();
     };
-  }, [query, state, status, limit, attempt]);
+  }, [query, apiParams, attempt]);
 
   return { view, retry: () => setAttempt((n) => n + 1) };
 }

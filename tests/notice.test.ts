@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseCompaniesCsv } from "../src/lib/companies/parse-csv";
-import { formatCapital } from "../src/lib/format";
+import { formatCapital, formatDate, formatRupees } from "../src/lib/format";
 import { noticeFor } from "../src/lib/notice";
 import { createSearch, type Filters } from "../src/lib/search";
 
@@ -37,7 +37,12 @@ describe("the notice above the results", () => {
   });
 });
 
-describe("capital", () => {
+describe("dates and capital", () => {
+  it("writes dates and full amounts the Indian way", () => {
+    expect(formatDate("2019-01-15")).toBe("15 January 2019");
+    expect(formatRupees(14200000)).toBe("₹1,42,00,000");
+  });
+
   it.each([
     [200000, "₹2 lakh"],
     [14200000, "₹1.42 crore"],

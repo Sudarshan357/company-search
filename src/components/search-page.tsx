@@ -1,12 +1,15 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { STATE_CODES, STATUSES } from "../lib/companies/types";
+import { recallLimit, rememberLimit, rememberPageParams, toPageParams } from "../lib/last-search";
 import { MAX_QUERY_LENGTH } from "../lib/search/limits";
-import { buttonStyle, Results } from "./results";
+import { buttonStyle } from "./button-style";
+import { PAGE_SIZE, Results } from "./results";
 import { useSearch } from "./use-search";
 
-const PAGE_SIZE = 20;
+const STATES = Object.keys(STATE_CODES);
 
 const EXAMPLES = [
   ["Vasundhra Chemicals", "a name several companies share"],
@@ -14,12 +17,6 @@ const EXAMPLES = [
   ["Everline Foods", "an old name"],
   ["U24354DL2019PTC133291", "a company number"],
 ] as const;
-
-interface SearchPageProps {
-  initialText: string;
-  initialState: string;
-  initialStatus: string;
-}
 
 function Filter({
   label,
@@ -55,28 +52,34 @@ function Filter({
   );
 }
 
-export function SearchPage({ initialText, initialState, initialStatus }: SearchPageProps) {
-  const [text, setText] = useState(initialText);
-  const [state, setState] = useState(initialState);
-  const [status, setStatus] = useState(initialStatus);
-  const [limit, setLimit] = useState(PAGE_SIZE);
+export function SearchPage() {
+  // The address holds the search, so reload, back and shared links all restore it.
+  const address = useSearchParams();
+  // A link can carry anything, so unknown filters are dropped.
+  const readFilter = (name: string, allowed: readonly string[]) => {
+    const value = address.get(name) ?? "";
+    return allowed.includes(value) ? value : "";
+  };
+  const [text, setText] = useState(() => address.get("q") ?? "");
+  const [state, setState] = useState(() => readFilter("state", STATES));
+  const [status, setStatus] = useState(() => readFilter("status", STATUSES));
+  const pageParams = toPageParams({ text, state, status });
+  const [limit, setLimit] = useState(() => recallLimit(pageParams) ?? PAGE_SIZE);
   const input = useRef<HTMLInputElement>(null);
   const { view, retry } = useSearch({ text, state, status, limit });
 
-  // Keep the address in step, so a search can be shared or reloaded.
+  const tooLong = text.trim().length > MAX_QUERY_LENGTH;
   useEffect(() => {
-    const query = text.trim();
-    if (query.length > MAX_QUERY_LENGTH) return;
-    const params = new URLSearchParams();
-    if (query) params.set("q", query);
-    if (state) params.set("state", state);
-    if (status) params.set("status", status);
-    const timer = setTimeout(
-      () => window.history.replaceState(null, "", params.size ? `?${params}` : window.location.pathname),
-      300,
-    );
+    if (tooLong) return;
+    // Shorter than the search pause, so the address is right before results show.
+    const timer = setTimeout(() => {
+      window.history.replaceState(null, "", pageParams ? `?${pageParams}` : window.location.pathname);
+      rememberPageParams(pageParams);
+    }, 150);
     return () => clearTimeout(timer);
-  }, [text, state, status]);
+  }, [pageParams, tooLong]);
+
+  useEffect(() => rememberLimit(pageParams, limit), [pageParams, limit]);
 
   function searchFor(value: string) {
     setText(value);
@@ -147,7 +150,7 @@ export function SearchPage({ initialText, initialState, initialStatus }: SearchP
           <Filter
             label="State"
             all="All states"
-            options={Object.keys(STATE_CODES)}
+            options={STATES}
             value={state}
             onChange={(v) => {
               setState(v);
@@ -207,7 +210,15 @@ export function SearchPage({ initialText, initialState, initialStatus }: SearchP
         {phase === "loading" && !data && <p className="text-muted">Searching…</p>}
         {data && (phase === "done" || phase === "loading") && (
           <div className={phase === "loading" ? "opacity-50 transition-opacity delay-200" : ""}>
-            <Results data={data} onClear={clearFilters} onMore={() => setLimit((n) => n + 40)} />
+            <Results
+              data={data}
+              limit={limit}
+              onClear={clearFilters}
+              onLimit={(next) => {
+                // While a new search loads, these buttons still belong to the old one.
+                if (data.query === text.trim()) setLimit(next);
+              }}
+            />
           </div>
         )}
       </div>

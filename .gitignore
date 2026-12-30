@@ -6,3 +6,5 @@ node_modules/
 src/data/companies.json
 next-env.d.ts
 *.tsbuildinfo
+# Written by next dev
+AGENTS.md

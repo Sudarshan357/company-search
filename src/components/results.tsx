@@ -2,6 +2,7 @@ import type { SearchResponse } from "../lib/api/search-response";
 import { countCompanies } from "../lib/format";
 import { noticeFor } from "../lib/notice";
 import type { Match, ReasonType } from "../lib/search";
+import { buttonStyle } from "./button-style";
 import { CompanyList, type ListedCompany } from "./company-list";
 
 const GROUP_TITLES: Record<ReasonType, string> = {
@@ -15,8 +16,10 @@ const GROUP_TITLES: Record<ReasonType, string> = {
   misspelling: "Close spelling",
 };
 
-export const buttonStyle =
-  "inline-flex min-h-11 items-center rounded-md border border-edge bg-sheet px-4 font-medium text-accent hover:bg-tint";
+/** Matches per page. */
+export const PAGE_SIZE = 20;
+const MORE_STEP = 40;
+const CLOSEST_SHOWN = 5;
 
 /** Matches arrive ranked, so each reason is already one unbroken run. */
 function groupByReason(matches: Match[]) {
@@ -57,23 +60,33 @@ function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMo
   );
 }
 
-function NoMatch({ data, onClear, onMore }: ResultsProps) {
-  const hasClosest = data.closestTotal > 0;
+function NoMatch({ data, limit, onClear, onLimit }: ResultsProps) {
+  // Suggestions are long shots, so show a few until asked for the rest.
+  const showAll = limit > PAGE_SIZE;
+  const closest = showAll ? data.closest : data.closest.slice(0, CLOSEST_SHOWN);
+  const rest = data.closestTotal - closest.length;
   const unknown = data.unknownWords.map((w) => `“${w}”`).join(", ");
   return (
     <>
       <h2 className="text-xl font-semibold break-words">No company matches “{data.query}”</h2>
       {unknown && <p className="mt-1 break-words">No name in the list contains {unknown}.</p>}
       <HiddenNote count={data.hiddenByFilters} noun="close name" onClear={onClear} />
-      {hasClosest && (
+      {closest.length > 0 && (
         <>
           <CompanyList
             dashed
-            showTwins
             title="Closest names (not a match)"
-            companies={data.closest}
+            companies={closest}
           />
-          <ShowMore shown={data.closest.length} total={data.closestTotal} onMore={onMore} />
+          {rest > 0 && (
+            <button
+              type="button"
+              onClick={() => onLimit(Math.max(data.closestTotal, PAGE_SIZE + 1))}
+              className={`mt-5 ${buttonStyle}`}
+            >
+              Show the other {rest}
+            </button>
+          )}
         </>
       )}
       <h3 className="mt-6 font-semibold">What to try</h3>
@@ -88,12 +101,13 @@ function NoMatch({ data, onClear, onMore }: ResultsProps) {
 
 interface ResultsProps {
   data: SearchResponse;
+  limit: number;
   onClear: () => void;
-  onMore: () => void;
+  onLimit: (limit: number) => void;
 }
 
 export function Results(props: ResultsProps) {
-  const { data, onClear, onMore } = props;
+  const { data, limit, onClear, onLimit } = props;
   switch (data.status) {
     case "no_match":
       return <NoMatch {...props} />;
@@ -131,11 +145,18 @@ export function Results(props: ResultsProps) {
         <CompanyList
           key={type}
           title={GROUP_TITLES[type]}
-          companies={companies}
-          showTwins={!countedInNotice(type, companies)}
+          companies={
+            countedInNotice(type, companies)
+              ? companies.map((c) => ({ ...c, sameNameCount: undefined }))
+              : companies
+          }
         />
       ))}
-      <ShowMore shown={data.matches.length} total={data.total} onMore={onMore} />
+      <ShowMore
+        shown={data.matches.length}
+        total={data.total}
+        onMore={() => onLimit(limit + MORE_STEP)}
+      />
     </>
   );
 }
