@@ -39,6 +39,27 @@ export function stateNote({ stateInText: typed, total, hiddenByFilters }: Search
     : `You typed ${typed.state}, so only companies there are listed.`;
 }
 
+/** Says that a typed year was used, and how. */
+function yearNote({ yearInText: typed, stateInText, total, hiddenByFilters }: SearchResponse): string | null {
+  if (!typed) return null;
+  const { year, inYear } = typed;
+  if (inYear === 0) return `You typed ${year}, but none of these was registered that year, so all are shown.`;
+  if (inYear === total) return `You typed ${year}, and all of these were registered that year.`;
+  const inState = stateInText?.inState ?? 0;
+  const isGroupedByState = !stateInText?.filterState && inState > 0 && inState < total + hiddenByFilters;
+  return isGroupedByState
+    ? `Companies registered in ${year} come first in each group.`
+    : `You typed ${year}, so companies registered that year come first. Other years are listed below them.`;
+}
+
+/** Everything to say about how the text was read, whenever part of it was not used as a name. */
+export function readingNote(r: SearchResponse): string | null {
+  // A year that was used for the order was not left out.
+  const ignoredWords = r.ignoredWords.filter((w) => w !== r.yearInText?.year);
+  const notes = [leftOutNote({ ...r, ignoredWords }), stateNote(r), yearNote(r)].filter(Boolean);
+  return notes.length > 0 ? notes.join(" ") : null;
+}
+
 /** The one line above the results that says how sure we are. */
 export function noticeFor(r: SearchResponse): Notice | null {
   const notice = mainNotice(r);

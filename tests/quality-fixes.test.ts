@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseCompaniesCsv } from "../src/lib/companies/parse-csv";
-import { noticeFor } from "../src/lib/notice";
+import { noticeFor, readingNote } from "../src/lib/notice";
 import { createSearch, type Filters } from "../src/lib/search";
 
 const search = createSearch(parseCompaniesCsv(readFileSync("companies.csv", "utf8")));
@@ -69,5 +69,78 @@ describe('"companies" is an extra word, like "company"', () => {
 
   it.each(["companies", "Zomato companies"])("%s finds nothing", (q) => {
     expect(search(q).matches).toEqual([]);
+  });
+});
+
+describe("a year at the end", () => {
+  it("Yashodeep Agro 1985: that year first, the rest below in their usual order", () => {
+    const r = respond("Yashodeep Agro 1985");
+    expect(top("Yashodeep Agro 1985", 1)).toEqual(["Yashodeep Agro Private Limited, Delhi 1985"]);
+    const usual = search("Yashodeep Agro").matches;
+    expect(r.matches.slice(1)).toEqual(usual.filter((m) => m.company !== r.matches[0]!.company));
+    expect(r.yearInText).toEqual({ year: "1985", inYear: 1 });
+    expect(readingNote(r)).toBe(
+      "You typed 1985, so companies registered that year come first. Other years are listed below them.",
+    );
+  });
+
+  it("puts the year above a closer name match", () => {
+    expect(top("Yashodeep Agro 2005", 1)).toEqual(["Yashodeep Agro India Limited, Gujarat 2005"]);
+  });
+
+  it("Yashodeep Agro 1990: shows them all and says none is from that year", () => {
+    const r = respond("Yashodeep Agro 1990");
+    expect(r.matches).toEqual(search("Yashodeep Agro").matches);
+    expect(readingNote(r)).toBe("You typed 1990, but none of these was registered that year, so all are shown.");
+  });
+
+  it("says so when every result is from that year", () => {
+    expect(readingNote(respond("Devgiri Chemicals 2006", { state: "Maharashtra" }))).toBe(
+      "You typed 2006, and all of these were registered that year.",
+    );
+  });
+
+  it.each(["Yashodeep Agro Delhi 2015", "Yashodeep Agro 2015 Delhi", "Yashodeep Agro in Delhi 2015 active"])(
+    "works together with a state: %s",
+    (q) => {
+      const r = respond(q);
+      expect(r.matches.slice(0, 2).map((m) => m.company.companyNumber)).toEqual([
+        "U49764DL2015PTC170829",
+        "U20269DL1985PTC126715",
+      ]);
+      expect(readingNote(r)).toContain("Companies registered in 2015 come first in each group.");
+    },
+  );
+
+  it("keeps the typed state first when no company there is from that year", () => {
+    const states = search("Yashodeep Agro Delhi 1997").matches.map((m) => m.company.state);
+    expect(states.slice(0, 3)).toEqual(["Delhi", "Delhi", "Rajasthan"]);
+  });
+
+  it("counts only what the filters leave", () => {
+    const r = respond("Yashodeep Agro 1985", { state: "Tamil Nadu" });
+    expect(r.yearInText).toEqual({ year: "1985", inYear: 0 });
+  });
+
+  it("is only left out when it is not at the end", () => {
+    const r = respond("1985 Yashodeep Agro");
+    expect(r.yearInText).toBeNull();
+    expect(r.matches).toEqual(search("Yashodeep Agro").matches);
+    expect(readingNote(r)).toBe("Left out “1985”.");
+  });
+
+  it.each([
+    "U20269DL1985PTC126715",
+    "U20269 DL 1985 PTC 126715",
+    "U20269DL1985",
+    "U20269 DL 1985",
+    "20269 DL 1985",
+    "Yashodeep Agro U20269 DL 1985",
+    "Yashodeep Agro PTC 1985",
+    "Yashodeep Agro U20269DL1985PTC126715",
+    "126715",
+    "1985",
+  ])("part of a company number is not a year: %s", (q) => {
+    expect(search(q).yearInText).toBeNull();
   });
 });

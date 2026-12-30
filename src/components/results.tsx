@@ -1,8 +1,8 @@
 import { Fragment } from "react";
 import type { SearchResponse } from "../lib/api/search-response";
 import { countCompanies } from "../lib/format";
-import { CORRECTED_TITLE, leftOutNote, noticeFor, stateNote, type Notice } from "../lib/notice";
-import type { State } from "../lib/companies/types";
+import { CORRECTED_TITLE, noticeFor, readingNote, type Notice } from "../lib/notice";
+import type { Company, State } from "../lib/companies/types";
 import type { ReasonType } from "../lib/search";
 import { buttonStyle } from "./button-style";
 import { CompanyList, type ListedCompany } from "./company-list";
@@ -31,14 +31,18 @@ interface Group {
 }
 
 /** Matches arrive ranked, so each group is already one unbroken run. */
-function groupMatches({ matches, stateInText, numberCheck }: SearchResponse): Group[] {
-  // With a typed state, its companies come first and get their own headings.
+function groupMatches({ matches, stateInText, yearInText, numberCheck }: SearchResponse): Group[] {
+  // With a typed state or year, its companies come first and get their own headings.
   const typedState = stateInText?.state;
   const isMixed = new Set(matches.map((m) => m.company.state === typedState)).size > 1;
+  const typedYear = yearInText?.year;
+  const isInYear = (c: Company) => c.incorporated.slice(0, 4) === typedYear;
+  const isYearMixed = new Set(matches.map((m) => isInYear(m.company))).size > 1;
   const groups = new Map<string, Group>();
   for (const { company, reason, sameNameCount } of matches) {
     const place = !isMixed ? "" : company.state === typedState ? `, in ${typedState}` : ", in other states";
-    const title = GROUP_TITLES[reason.type] + place;
+    const year = !isYearMixed ? "" : isInYear(company) ? `, registered in ${typedYear}` : ", other years";
+    const title = GROUP_TITLES[reason.type] + place + year;
     const group = groups.get(title) ?? { title, type: reason.type, companies: [] };
     const viaOldName = reason.field === "oldName" || numberCheck?.problem === "old_name";
     group.companies.push({ company, sameNameCount, viaOldName });
@@ -83,8 +87,8 @@ function StateConflict({ data, onState }: Pick<ResultsProps, "data" | "onState">
 
 /** Says how the text was read, whenever part of it was not used as a name. */
 function ReadingNote({ data }: { data: SearchResponse }) {
-  const notes = [leftOutNote(data), stateNote(data)].filter(Boolean);
-  return notes.length > 0 && <p className="mt-4">{notes.join(" ")}</p>;
+  const note = readingNote(data);
+  return note && <p className="mt-4">{note}</p>;
 }
 
 function NoticeTitle({ title, corrected }: Notice) {

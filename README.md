@@ -24,6 +24,7 @@ Some searches to try:
 | `CIN: U16488TG1997PTC100685` | A pasted company number |
 | `Manthan Logistics Telangana` | A state typed with the name |
 | `Delhi Foods` | A state typed first |
+| `Yashodeep Agro 1985` | A year typed after the name |
 | `Kaveriya Traders` | No match, with suggestions |
 | `Zomato` | No match, and nothing to suggest |
 
@@ -57,6 +58,7 @@ To change the data, edit `companies.csv` and rebuild. If a row is invalid, the b
 - **Spelling is forgiven only when nothing matches as typed,** and by one or two letters per word at most. Every word typed must fit.
 - **Extra words are dropped only when nothing matches with them,** and only known ones: a state, a status, a year, or words like "The", "find" and "company details". The page says what it left out.
 - **A typed state is a hint, not a filter.** Its companies come first and the rest stay below. If it disagrees with the State filter, the filter wins and the page says so. A state typed first ("Delhi Foods") counts as a state only when nothing matches the full text.
+- **A year typed after the name works the same way.** Companies registered that year come first. If both are typed, the state comes before the year.
 - **When a name and number disagree, the page shows both** and leaves the choice to the person. It warns only if the text names another company in the list. Otherwise it says it could not confirm the name.
 - **Companies with the same name are listed by state and date.** The page does not guess which one is "better".
 - **No database.** The CSV is 61 KB, so it is searched in memory. See [ARCHITECTURE.md](ARCHITECTURE.md) for what changes at full scale.
@@ -67,3 +69,4 @@ To change the data, edit `companies.csv` and rebuild. If a row is invalid, the b
 - The CSV has no name-change dates, so the page can say "Formerly X" but not when.
 - Names must be typed in English letters.
 - A real but different word can count as a close spelling: "Chandra Textiles" finds Chandika Textiles, labelled as a close spelling.
+- Words like "branch" are not ignored: "Manthan Logistics, Telangana branch" finds no match and only suggests the closest names. Ignoring more words risks dropping part of a real name.

@@ -84,6 +84,8 @@ export interface SearchResult {
   ignoredWords: string[];
   /** A state typed with the name. Its companies are listed first. */
   stateInText: StateInText | null;
+  /** A year typed after the name. Companies registered that year are listed first. */
+  yearInText: YearInText | null;
   /** Set when there is something to say about a company number in the text. */
   numberCheck: NumberCheck | null;
   /** Set when a state typed next to a company number is not that company's state. */
@@ -120,6 +122,12 @@ export interface StateInText {
   filterState: State | null;
 }
 
+export interface YearInText {
+  year: string;
+  /** How many of the matches are from that year, after filters. */
+  inYear: number;
+}
+
 export interface NumberCheck {
   number: string;
   /** The rest of the text. Empty when only a number was typed. */
@@ -153,6 +161,7 @@ interface NameSearch {
   query: Query;
   state: State | null;
   status: Status | null;
+  year: string | null;
   ignored: string[];
   /** Words that had a repeated letter shortened, after shortening. */
   shortened: string[];
@@ -445,6 +454,7 @@ export function createSearch(companies: readonly Company[]) {
           query: typed,
           state: null,
           status: null,
+          year: null,
           ignored: [],
           shortened: [],
         };
@@ -573,6 +583,7 @@ export function createSearch(companies: readonly Company[]) {
       searchedText: text.trim(),
       ignoredWords: [],
       stateInText: null,
+      yearInText: null,
       numberCheck: null,
       stateCheck: null,
       correctedTo: null,
@@ -608,7 +619,7 @@ export function createSearch(companies: readonly Company[]) {
 
     const found = findByName(rest || text);
     if (typeof found === "string") return result(found);
-    const { matches, query, searchedText, state, status, ignored } = found;
+    const { matches, query, searchedText, state, status, year, ignored } = found;
 
     if (matches.length === 0) {
       const isKnown = (typed: string) =>
@@ -622,13 +633,18 @@ export function createSearch(companies: readonly Company[]) {
       });
     }
 
-    // A typed state is a hint, not a filter: its companies move up, and the rest stay.
+    // A typed state or year is a hint, not a filter: its companies move up, and the rest stay.
     const isInState = (m: Match) => m.company.state === state;
     const inState = state ? matches.filter(isInState) : [];
-    const ordered = state ? [...inState, ...matches.filter((m) => !isInState(m))] : matches;
+    const isInYear = (m: Match) => year !== null && m.company.incorporated.startsWith(year);
+    const place = (m: Match) => (state && !isInState(m) ? 2 : 0) + (year && !isInYear(m) ? 1 : 0);
+    const ordered = [...matches].sort((a, b) => place(a) - place(b));
     return answer(ordered, {
       searchedText,
       ignoredWords: ignored,
+      yearInText: year
+        ? { year, inYear: matches.filter((m) => isInYear(m) && passes(m.company, filters)).length }
+        : null,
       correctedTo: findCorrection(found),
       statusInText: status === filters.status ? null : status,
       stateInText: state && {

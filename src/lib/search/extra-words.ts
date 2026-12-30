@@ -53,6 +53,8 @@ export interface WithoutExtras {
   text: string;
   state: State | null;
   status: Status | null;
+  /** A year after the name, unless it looks like part of a company number. */
+  year: string | null;
   /** Everything left out except the state, as typed and in order. */
   ignored: string[];
 }
@@ -81,14 +83,23 @@ export function removeExtraWords(text: string, stateFirst = false): WithoutExtra
   const plainAt = (at: number, size: number) =>
     at >= 0 && at + size <= words.length ? plain(words.slice(at, at + size).map((w) => w.text)) : "";
 
+  /** "U20269 DL 1985" and "PTC 1985" are pieces of a company number, not years. */
+  const isInNumber = (at: number) => {
+    const before = STATES.some((s) => s.code === plainAt(at - 1, 1)) ? at - 2 : at - 1;
+    return /\d|^p[tl]c$/.test(plainAt(before, 1));
+  };
+
   let status: Status | null = null;
+  let lastYear: Word | null = null;
   for (let i = 0; i < words.length; ) {
     const size = [2, 1].find((n) => STATUS_WORDS.has(plainAt(i, n)));
     if (size) {
       status ??= STATUS_WORDS.get(plainAt(i, size))!;
       leaveOut(i, size);
-    } else if (/^(19|20)\d\d$/.test(plainAt(i, 1))) leaveOut(i, 1);
-    else i++;
+    } else if (/^(19|20)\d\d$/.test(plainAt(i, 1))) {
+      lastYear = isInNumber(i) ? null : words[i]!;
+      leaveOut(i, 1);
+    } else i++;
   }
   if (plainAt(0, 1) === "find") leaveOut(0, 1);
   if (plainAt(words.length - 2, 2) === "companydetails") leaveOut(words.length - 2, 2);
@@ -122,6 +133,7 @@ export function removeExtraWords(text: string, stateFirst = false): WithoutExtra
     text: words.map((w) => w.text).join(" "),
     state,
     status,
+    year: lastYear && words.every((w) => w.index < lastYear.index) ? plain([lastYear.text]) : null,
     ignored: ignored.sort((a, b) => a.index - b.index).map((w) => w.text),
   };
 }
