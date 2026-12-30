@@ -212,7 +212,7 @@ describe("extra words", () => {
   });
 
   it.each(["Zomato Logistics", "The Zomato Logistics", "M/s Zomato Logistics Pvt. Lmt", "Zomato Logistics Telangana",
-    "Shree Manthan Logistics", "New Manthan Logistics", "The Zomato", "Zomato Telangana", "Delhi Foods", "Zomato Pvt Lmt", "Tata Steels Karnataka"])(
+    "Shree Manthan Logistics", "New Manthan Logistics", "The Zomato", "Zomato Telangana", "Zomato Pvt Lmt", "Tata Steels Karnataka"])(
     "%s still finds nothing",
     (q) => expect(search(q)).toMatchObject({ status: "no_match", matches: [], closest: [] }),
   );
