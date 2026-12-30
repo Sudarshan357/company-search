@@ -14,6 +14,7 @@ const GROUP_TITLES: Record<ReasonType, string> = {
   old_name_different_legal_form: "Used to have this name, different legal form",
   partial: "Contains what you typed",
   misspelling: "Close spelling",
+  fits_filters: "A to Z",
 };
 
 /** Matches per page. */

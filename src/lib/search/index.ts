@@ -1,5 +1,7 @@
 import type { Company, State, Status } from "../companies/types";
 import { editDistance, isCloseSpelling } from "./distance";
+import { extractNumbers } from "./extract-numbers";
+import { removeExtraWords } from "./extra-words";
 import {
   fitsBrand,
   isRelatedWord,
@@ -20,6 +22,7 @@ export const REASON_ORDER = [
   "old_name_different_legal_form",
   "partial",
   "misspelling",
+  "fits_filters",
 ] as const;
 
 export type ReasonType = (typeof REASON_ORDER)[number];
@@ -27,7 +30,8 @@ export type MatchedField = "companyNumber" | "name" | "oldName";
 
 export interface MatchReason {
   type: ReasonType;
-  field: MatchedField;
+  /** Null when there was no text, only filters. */
+  field: MatchedField | null;
   /** Plain words for the page to show. */
   message: string;
 }
@@ -71,6 +75,21 @@ export interface SearchResult {
   formerNameCount: number;
   /** On no_match: typed words that resemble nothing in the data. */
   unknownWords: string[];
+  /** The text actually matched, after leaving out a state or filler words. */
+  searchedText: string;
+  /** Filler words that had to be left out to find anything, as typed. */
+  ignoredWords: string[];
+  /** A state typed with the name. When `found`, only that state is shown. */
+  stateInText: { state: State; found: boolean; otherStates: number } | null;
+  /** Set when a company number in the text is unknown, or belongs to another name. */
+  numberCheck: NumberCheck | null;
+}
+
+export interface NumberCheck {
+  number: string;
+  /** The rest of the text. Empty when only a number was typed. */
+  name: string;
+  problem: "not_found" | "name_differs";
 }
 
 export interface Filters {
@@ -89,7 +108,22 @@ interface Query extends ParsedName {
   number: string;
 }
 
-const fullName = (n: ParsedName) => n.words.join(" ");
+interface NameSearch {
+  matches: Match[];
+  searchedText: string;
+  query: Query;
+  state: State | null;
+  ignored: string[];
+}
+
+interface NumberSearch {
+  matches: Match[];
+  numberCheck: NumberCheck | null;
+}
+
+const toQuery = (text: string): Query => ({ ...parseName(text), number: compact(text) });
+const passes = (company: Company, { state, status }: Filters) =>
+  (!state || company.state === state) && (!status || company.status === status);
 const joined = (n: ParsedName) => n.base.replaceAll(" ", "");
 
 function matchName(q: Query, name: ParsedName, isOld: boolean, allowTypos: boolean): ReasonType | null {
@@ -114,14 +148,14 @@ function matchName(q: Query, name: ParsedName, isOld: boolean, allowTypos: boole
   return null;
 }
 
-function matchNumber(q: Query, companyNumber: string, allowTypos: boolean): ReasonType | null {
-  if (q.number === companyNumber) return "exact_number";
-  if (!/\d/.test(q.number)) return null;
+function matchNumber(number: string, companyNumber: string, allowTypos: boolean): ReasonType | null {
+  if (number === companyNumber) return "exact_number";
+  if (!/\d/.test(number)) return null;
   // The start of the number, or its last six digits (the registration number).
-  if (q.number.length >= 4 && companyNumber.startsWith(q.number)) return "partial";
-  if (/^\d{6}$/.test(q.number) && companyNumber.endsWith(q.number)) return "partial";
-  const nearlyComplete = Math.abs(q.number.length - companyNumber.length) <= 2;
-  return allowTypos && nearlyComplete && editDistance(q.number, companyNumber) <= 2
+  if (number.length >= 4 && companyNumber.startsWith(number)) return "partial";
+  if (/^\d{6}$/.test(number) && companyNumber.endsWith(number)) return "partial";
+  const nearlyComplete = Math.abs(number.length - companyNumber.length) <= 2;
+  return allowTypos && nearlyComplete && editDistance(number, companyNumber) <= 2
     ? "misspelling"
     : null;
 }
@@ -152,7 +186,7 @@ function bestReason(q: Query, entry: Entry, allowTypos: boolean): MatchReason | 
   const found: [ReasonType | null, MatchedField][] = [
     [matchName(q, current, false, allowTypos), "name"],
     [old && matchName(q, old, true, allowTypos), "oldName"],
-    [matchNumber(q, company.companyNumber, allowTypos), "companyNumber"],
+    [matchNumber(q.number, company.companyNumber, allowTypos), "companyNumber"],
   ];
   let best: MatchReason | null = null;
   for (const [type, field] of found) {
@@ -178,16 +212,12 @@ export function createSearch(companies: readonly Company[]) {
   }));
   const vocabulary = new Set(entries.flatMap((e) => [...e.current.words, ...(e.old?.words ?? [])]));
 
-  function findAll(q: Query, text: string): Match[] {
-    const scan = (allowTypos: boolean) =>
-      entries.flatMap((entry) => {
-        const reason = bestReason(q, entry, allowTypos);
-        return reason ? [{ entry, reason }] : [];
-      });
-
-    // Spelling is only forgiven when nothing matches as typed.
-    let found = scan(false);
-    if (found.length === 0) found = scan(true);
+  /** Best reason per company. Spelling slips are only forgiven when asked. */
+  function findAll(q: Query, text: string, allowTypos: boolean): Match[] {
+    const found = entries.flatMap((entry) => {
+      const reason = bestReason(q, entry, allowTypos);
+      return reason ? [{ entry, reason }] : [];
+    });
 
     const typedName = text.trim().toLowerCase();
     // Lower sorts first. After the reason, prefer current names, then the closest
@@ -238,8 +268,90 @@ export function createSearch(companies: readonly Company[]) {
       .map((s) => s.closest);
   }
 
+  const browse = (filters: Filters): Match[] =>
+    entries
+      .filter((e) => passes(e.company, filters))
+      .sort((a, b) => (tieBreak(a.company) < tieBreak(b.company) ? -1 : 1))
+      .map(({ company, sameNameCount }) => ({
+        company,
+        sameNameCount,
+        reason: { type: "fits_filters", field: null, message: "Fits your filters" },
+      }));
+
+  /** Before filters. Returns a status when the text has nothing to search for. */
+  function findByName(text: string): NameSearch | SearchStatus {
+    const typed = toQuery(text);
+    if (typed.words.length === 0) return "no_searchable_text";
+    if (typed.base.length < 2) return "too_general";
+
+    const extras = removeExtraWords(text);
+    const trimmed = toQuery(extras.text);
+    const hasExtras = extras.state !== null || extras.ignored.length > 0;
+
+    // The text as typed always comes first, so extra words are only dropped when needed,
+    // and spelling is only forgiven when nothing matches without it.
+    for (const allowTypos of [false, true]) {
+      const matches = findAll(typed, text, allowTypos);
+      if (matches.length > 0) return { matches, searchedText: text, query: typed, state: null, ignored: [] };
+      if (!hasExtras || trimmed.base.length < 2) continue;
+      const looser = findAll(trimmed, extras.text, allowTypos);
+      if (looser.length > 0) {
+        return { ...extras, matches: looser, searchedText: extras.text, query: trimmed };
+      }
+    }
+    if (trimmed.base.length < 2) {
+      if (!extras.state) return "too_general";
+      return { ...extras, matches: browse({}), searchedText: "", query: trimmed };
+    }
+    return { ...extras, matches: [], searchedText: extras.text, query: trimmed };
+  }
+
+  /** Does the text name this company, now or before? */
+  function namesCompany(text: string, { company }: Match): boolean {
+    const entry = entries.find((e) => e.company === company)!;
+    const fits = (q: Query) =>
+      [entry.current, entry.old].some((name) => {
+        const type = name && matchName(q, name, false, true);
+        return type && type !== "different_legal_form";
+      });
+    const trimmed = toQuery(removeExtraWords(text).text);
+    return trimmed.base === "" || fits(toQuery(text)) || fits(trimmed);
+  }
+
+  /** For text with a company number in it. The number decides; the name is checked against it. */
+  function findByNumber(numbers: string[], rest: string): NumberSearch {
+    const byNumber = (allowTypos: boolean) =>
+      entries.flatMap(({ company, sameNameCount }): Match[] => {
+        const types = numbers.map((n) => matchNumber(n, company.companyNumber, allowTypos));
+        const type = types.find((t) => t === "exact_number") ?? types.find((t) => t === "misspelling");
+        if (!type) return [];
+        const message = messageFor(type, "companyNumber", company);
+        return [{ company, sameNameCount, reason: { type, field: "companyNumber", message } }];
+      });
+    const number = numbers[0]!;
+    const hasName = toQuery(rest).words.length > 0;
+    const exact = byNumber(false);
+    const found = exact.length > 0 ? exact : byNumber(true);
+    const nameFits = !hasName || found.some((m) => namesCompany(rest, m));
+
+    if (exact.length > 0 && (nameFits || numbers.length > 1)) return { matches: exact, numberCheck: null };
+    if (found.length > 0 && nameFits) {
+      return { matches: found, numberCheck: { number, name: rest, problem: "not_found" } };
+    }
+    const byName = hasName ? findByName(rest) : null;
+    const others = byName && typeof byName === "object" ? byName.matches : [];
+    const listed = new Set(found.map((m) => m.company));
+    // The two disagree, so show both sides and let the person decide.
+    return {
+      matches: [...found, ...others.filter((m) => !listed.has(m.company))].sort(
+        (a, b) => REASON_ORDER.indexOf(a.reason.type) - REASON_ORDER.indexOf(b.reason.type),
+      ),
+      numberCheck: { number, name: rest, problem: exact.length > 0 ? "name_differs" : "not_found" },
+    };
+  }
+
   return function search(text: string, filters: Filters = {}): SearchResult {
-    const nothing = (status: SearchStatus, extra: Partial<SearchResult> = {}): SearchResult => ({
+    const result = (status: SearchStatus, extra: Partial<SearchResult> = {}): SearchResult => ({
       status,
       matches: [],
       closest: [],
@@ -248,40 +360,67 @@ export function createSearch(companies: readonly Company[]) {
       nameWithoutFormCount: 0,
       formerNameCount: 0,
       unknownWords: [],
+      searchedText: text.trim(),
+      ignoredWords: [],
+      stateInText: null,
+      numberCheck: null,
       ...extra,
     });
+    /** Applies the filters and fills in the counts. `all` is every match before filters. */
+    const answer = (all: Match[], shown: Match[], extra: Partial<SearchResult>) => {
+      const matches = shown.filter((m) => passes(m.company, filters));
+      const count = (type: ReasonType) => all.filter((m) => m.reason.type === type).length;
+      return result(matches.length > 0 ? "ok" : shown.length > 0 ? "filtered_out" : "no_match", {
+        matches,
+        hiddenByFilters: shown.length - matches.length,
+        exactNameCount: count("exact_name"),
+        nameWithoutFormCount: count("name_without_legal_form"),
+        formerNameCount: count("exact_old_name"),
+        ...extra,
+      });
+    };
 
-    if (!text.trim()) return nothing("empty");
-    if (text.length > MAX_QUERY_LENGTH) return nothing("too_long");
-    const q: Query = { ...parseName(text), number: compact(text) };
-    if (q.words.length === 0) return nothing("no_searchable_text");
-    if (!q.base || q.base.length < 2) return nothing("too_general");
+    if (!text.trim()) {
+      if (!filters.state && !filters.status) return result("empty");
+      const matches = browse(filters);
+      return result(matches.length > 0 ? "ok" : "no_match", { matches });
+    }
+    if (text.length > MAX_QUERY_LENGTH) return result("too_long");
 
-    const passesFilters = ({ company }: { company: Company }) =>
-      (!filters.state || company.state === filters.state) &&
-      (!filters.status || company.status === filters.status);
+    const { numbers, rest } = extractNumbers(text);
+    if (numbers.length > 0) {
+      const { matches, numberCheck } = findByNumber(numbers, rest);
+      return answer(matches, matches, { numberCheck });
+    }
 
-    const all = findAll(q, text);
-    if (all.length === 0) {
+    const found = findByName(rest || text);
+    if (typeof found === "string") return result(found);
+    const { matches, query, searchedText, state, ignored } = found;
+
+    if (matches.length === 0) {
       const isKnown = (typed: string) =>
         [...vocabulary].some((word) => startsOrMisspellsWord(typed, word, false));
-      const allClosest = findClosest(q);
-      const closest = allClosest.filter(passesFilters);
-      return nothing("no_match", {
+      const allClosest = findClosest(query);
+      const closest = allClosest.filter((c) => passes(c.company, filters));
+      return result("no_match", {
         closest,
         hiddenByFilters: allClosest.length - closest.length,
-        unknownWords: q.base.split(" ").filter((w) => !isKnown(w)),
+        unknownWords: query.base.split(" ").filter((w) => !isKnown(w)),
       });
     }
 
-    const matches = all.filter(passesFilters);
-    const count = (type: ReasonType) => all.filter((m) => m.reason.type === type).length;
-    return nothing(matches.length > 0 ? "ok" : "filtered_out", {
-      matches,
-      hiddenByFilters: all.length - matches.length,
-      exactNameCount: count("exact_name"),
-      nameWithoutFormCount: count("name_without_legal_form"),
-      formerNameCount: count("exact_old_name"),
+    // A typed state narrows the list like the filter does, unless the filter is already set.
+    const typedState = filters.state ? null : state;
+    const inState = typedState ? matches.filter((m) => m.company.state === typedState) : [];
+    const shown = inState.length > 0 ? inState : matches;
+    return answer(matches, shown, {
+      searchedText,
+      ignoredWords: ignored,
+      stateInText: typedState && {
+        state: typedState,
+        found: inState.length > 0,
+        otherStates: matches.length - inState.length,
+      },
     });
   };
 }

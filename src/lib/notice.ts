@@ -4,6 +4,8 @@ import { countCompanies } from "./format";
 export interface Notice {
   title: string;
   detail?: string;
+  /** Something the person typed is wrong, not just unclear. */
+  warning?: boolean;
 }
 
 const COMPARE = "Check the state, year and company number before you pick one.";
@@ -12,6 +14,22 @@ const COMPARE = "Check the state, year and company number before you pick one.";
 export function noticeFor(r: SearchResponse): Notice | null {
   const first = r.matches[0];
   if (!first) return null;
+
+  if (r.numberCheck?.problem === "name_differs") {
+    const others = r.matches.length > 1 ? " Companies with the name you typed are listed below it." : "";
+    return {
+      title: "The name and number don’t match",
+      detail: `You typed “${r.numberCheck.name}”, but ${r.numberCheck.number} belongs to a company with a different name.${others}`,
+      warning: true,
+    };
+  }
+  if (r.numberCheck?.problem === "not_found" && first.reason.field !== "companyNumber") {
+    return {
+      title: "No company has this number",
+      detail: `${r.numberCheck.number} isn’t in the list. These match the name you typed.`,
+      warning: true,
+    };
+  }
 
   if (first.reason.type === "misspelling") {
     return first.reason.field === "companyNumber"
@@ -35,7 +53,7 @@ export function noticeFor(r: SearchResponse): Notice | null {
     return {
       title: identical
         ? `${countCompanies(r.nameWithoutFormCount)} have this exact name`
-        : `${countCompanies(r.nameWithoutFormCount)} are called “${r.query}”, with different endings`,
+        : `${countCompanies(r.nameWithoutFormCount)} are called “${r.searchedText}”, with different endings`,
       detail: usedTo ? `${COMPARE} ${usedTo}` : COMPARE,
     };
   }

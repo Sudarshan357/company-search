@@ -29,7 +29,6 @@ export function parseSearchRequest(params: URLSearchParams): SearchRequest {
   };
 
   const query = read("q");
-  if (!query) throw new RequestError("missing_query", "Enter a company name or number.");
   if (query.length > MAX_QUERY_LENGTH) {
     throw new RequestError(
       "query_too_long",
@@ -44,6 +43,10 @@ export function parseSearchRequest(params: URLSearchParams): SearchRequest {
   const status = read("status");
   if (status && !(STATUSES as readonly string[]).includes(status)) {
     throw new RequestError("unknown_status", "That status isn't in the list.");
+  }
+
+  if (!query && !state && !status) {
+    throw new RequestError("missing_query", "Enter a company name or number, or choose a filter.");
   }
 
   const limitText = read("limit");
