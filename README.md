@@ -42,6 +42,7 @@ Then open http://localhost:3000.
 |---|---|
 | `npm test` | Checks the CSV, then runs all tests |
 | `npm run typecheck` | Checks the types |
+| `npm run quality` | Measures how often a search shows the right company, and lists every failure |
 | `npm run build` | Checks the CSV and makes the production build |
 | `npm start` | Serves the production build |
 

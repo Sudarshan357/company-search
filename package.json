@@ -15,7 +15,8 @@
     "pretest": "npm run build:data",
     "test": "vitest run",
     "pretypecheck": "npm run build:data",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "quality": "tsx quality/report.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
