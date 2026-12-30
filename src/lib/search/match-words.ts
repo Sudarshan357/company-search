@@ -7,8 +7,13 @@ type WordTest = (typed: string, word: string, isLastTyped: boolean) => boolean;
 export const startsWord: WordTest = (typed, word, isLast) =>
   typed === word || ((typed.length > 1 || isLast) && word.startsWith(typed));
 
+/** Long forms people type for words the register shortens. */
+const LONG_FORMS: ReadonlyMap<string, string> = new Map([["infrastructure", "infra"]]);
+
 export const startsOrMisspellsWord: WordTest = (typed, word, isLast) =>
-  startsWord(typed, word, isLast) || isCloseSpelling(typed, word);
+  startsWord(typed, word, isLast) ||
+  isCloseSpelling(typed, word) ||
+  LONG_FORMS.get(typed) === word;
 
 /**
  * True when every typed word pairs with its own word in the name, in any order.
@@ -29,3 +34,17 @@ export function matchesAllWords(typed: string[], name: string[], test: WordTest)
   };
   return pair(0, false);
 }
+
+/**
+ * Does the typed brand word fit this one? Stricter than startsWord: "Falcon" is
+ * most of "Falconry", but "Blue" is only half of "Bluepeak" and could be anything.
+ */
+export function fitsBrand(typed: string, brand: string): boolean {
+  const mostOfIt = brand.startsWith(typed) && typed.length / brand.length > 0.65;
+  return mostOfIt || isCloseSpelling(typed, brand);
+}
+
+/** Same root: "traders" and "trading" share their first four letters. */
+export const isRelatedWord = (typed: string, word: string) =>
+  startsOrMisspellsWord(typed, word, false) ||
+  (typed.length > 4 && typed.slice(0, 4) === word.slice(0, 4));

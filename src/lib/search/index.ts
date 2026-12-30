@@ -1,6 +1,12 @@
 import type { Company, State, Status } from "../companies/types";
 import { editDistance, isCloseSpelling } from "./distance";
-import { matchesAllWords, startsOrMisspellsWord, startsWord } from "./match-words";
+import {
+  fitsBrand,
+  isRelatedWord,
+  matchesAllWords,
+  startsOrMisspellsWord,
+  startsWord,
+} from "./match-words";
 import { compact, parseName, type ParsedName } from "./normalize";
 
 /** Best first. This order is the ranking. */
@@ -32,6 +38,14 @@ export interface Match {
   sameNameCount: number;
 }
 
+/** Offered when nothing matched. Kept apart from Match so it can never pass for one. */
+export interface ClosestName {
+  company: Company;
+  /** True when it is the old name, not the current one, that is close. */
+  viaOldName: boolean;
+  sameNameCount: number;
+}
+
 export type SearchStatus =
   | "ok"
   | "empty"
@@ -44,8 +58,14 @@ export type SearchStatus =
 export interface SearchResult {
   status: SearchStatus;
   matches: Match[];
-  /** Matches for this text that the state or status filter removed. */
+  /** Only on no_match, and only when the distinctive first word fits. */
+  closest: ClosestName[];
+  /** Matches (or closest names) that the state or status filter removed. */
   hiddenByFilters: number;
+  /** Companies whose current name is exactly what was typed, before filters. */
+  exactNameCount: number;
+  /** Companies that used to have the typed name, before filters. */
+  formerNameCount: number;
   /** On no_match: typed words that resemble nothing in the data. */
   unknownWords: string[];
 }
@@ -144,6 +164,8 @@ function bestReason(q: Query, entry: Entry, allowTypos: boolean): MatchReason | 
   return best;
 }
 
+const tieBreak = (c: Company) => [c.name, c.state, c.incorporated, c.companyNumber].join("|");
+
 export function createSearch(companies: readonly Company[]) {
   const nameCounts = new Map<string, number>();
   for (const { name } of companies) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
@@ -180,8 +202,6 @@ export function createSearch(companies: readonly Company[]) {
         q.form === null || q.form === name.form ? 0 : 1,
       ];
     };
-    const tieBreak = (c: Company) => [c.name, c.state, c.incorporated, c.companyNumber].join("|");
-
     return found
       .map((f) => ({ ...f, key: sortKey(f) }))
       .sort((a, b) => {
@@ -196,11 +216,34 @@ export function createSearch(companies: readonly Company[]) {
       }));
   }
 
+  function findClosest(q: Query): ClosestName[] {
+    const [brand, ...others] = q.base.split(" ");
+    const scored = entries.flatMap(({ company, current, old, sameNameCount }) => {
+      const viaOldName = !fitsBrand(brand!, current.words[0]!);
+      const name = viaOldName ? old : current;
+      if (!name || !fitsBrand(brand!, name.words[0]!)) return [];
+      const related = others.filter((o) => name.words.slice(1).some((w) => isRelatedWord(o, w))).length;
+      return [{ closest: { company, viaOldName, sameNameCount }, related }];
+    });
+    const most = Math.max(0, ...scored.map((s) => s.related));
+    return scored
+      .filter((s) => s.related === most)
+      .map((s) => s.closest)
+      .sort(
+        (a, b) =>
+          Number(a.viaOldName) - Number(b.viaOldName) ||
+          (tieBreak(a.company) < tieBreak(b.company) ? -1 : 1),
+      );
+  }
+
   return function search(text: string, filters: Filters = {}): SearchResult {
     const nothing = (status: SearchStatus, extra: Partial<SearchResult> = {}): SearchResult => ({
       status,
       matches: [],
+      closest: [],
       hiddenByFilters: 0,
+      exactNameCount: 0,
+      formerNameCount: 0,
       unknownWords: [],
       ...extra,
     });
@@ -211,20 +254,30 @@ export function createSearch(companies: readonly Company[]) {
     if (q.words.length === 0) return nothing("no_searchable_text");
     if (!q.base || q.base.length < 2) return nothing("too_general");
 
+    const passesFilters = ({ company }: { company: Company }) =>
+      (!filters.state || company.state === filters.state) &&
+      (!filters.status || company.status === filters.status);
+
     const all = findAll(q, text);
     if (all.length === 0) {
       const isKnown = (typed: string) =>
         [...vocabulary].some((word) => startsOrMisspellsWord(typed, word, false));
-      return nothing("no_match", { unknownWords: q.base.split(" ").filter((w) => !isKnown(w)) });
+      const allClosest = findClosest(q);
+      const closest = allClosest.filter(passesFilters);
+      return nothing("no_match", {
+        closest,
+        hiddenByFilters: allClosest.length - closest.length,
+        unknownWords: q.base.split(" ").filter((w) => !isKnown(w)),
+      });
     }
 
-    const matches = all.filter(
-      ({ company }) =>
-        (!filters.state || company.state === filters.state) &&
-        (!filters.status || company.status === filters.status),
-    );
-    const hiddenByFilters = all.length - matches.length;
-    if (matches.length === 0) return nothing("filtered_out", { hiddenByFilters });
-    return { status: "ok", matches, hiddenByFilters, unknownWords: [] };
+    const matches = all.filter(passesFilters);
+    const count = (type: ReasonType) => all.filter((m) => m.reason.type === type).length;
+    return nothing(matches.length > 0 ? "ok" : "filtered_out", {
+      matches,
+      hiddenByFilters: all.length - matches.length,
+      exactNameCount: count("exact_name"),
+      formerNameCount: count("exact_old_name"),
+    });
   };
 }
