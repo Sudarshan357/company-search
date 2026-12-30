@@ -1,4 +1,4 @@
-import { STATE_CODES, type State } from "../companies/types";
+import { STATE_CODES, type State, type Status } from "../companies/types";
 import { isCloseSpelling } from "./distance";
 import { LEGAL_WORDS, parseName } from "./normalize";
 
@@ -10,6 +10,14 @@ const STATES = (Object.keys(STATE_CODES) as State[]).map((state) => ({
   plain: state.toLowerCase().replace(" ", ""),
   code: STATE_CODES[state].toLowerCase(),
 }));
+
+const STATUS_WORDS = new Map<string, Status>([
+  ["active", "Active"],
+  ["amalgamated", "Amalgamated"],
+  ["strikeoff", "Strike Off"],
+  ["struckoff", "Strike Off"],
+  ["underliquidation", "Under Liquidation"],
+]);
 
 const plain = (words: string[]) => words.join("").toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -25,41 +33,85 @@ function readState(words: string[], isLast: boolean): State | null {
   return match?.state ?? null;
 }
 
+/**
+ * States written out in full, misspellings included. Codes are left out: next to a
+ * company number, "UP" or "KA" may well mean something else.
+ */
+export function findStateNames(text: string): State[] {
+  const words = text.split(/[^a-z]+/i).filter(Boolean);
+  const found = words.flatMap((_, i) =>
+    [1, 2].flatMap((size) => (i + size <= words.length ? (readState(words.slice(i, i + size), false) ?? []) : [])),
+  );
+  return [...new Set(found)];
+}
+
 export interface WithoutExtras {
   /** What is left, as typed. */
   text: string;
   state: State | null;
+  status: Status | null;
+  /** Everything left out except the state, as typed and in order. */
   ignored: string[];
 }
 
-/** "The Manthan Logistics, Telangana" -> "Manthan Logistics" + Telangana */
-export function removeExtraWords(text: string): WithoutExtras {
-  const words = text.split(/[\s,;()]+/).filter((w) => /[a-z0-9]/i.test(w));
-  const kept: string[] = [];
-  const ignored: string[] = [];
-  let state: State | null = null;
+interface Word {
+  text: string;
+  index: number;
+}
 
-  for (let i = 0; i < words.length; i++) {
-    // A state first in a longer text ("Delhi Foods") is more likely part of a name.
-    for (const size of state ? [] : [2, 1]) {
-      const group = words.slice(i, i + size);
-      const isWholeText = size === words.length;
-      if (group.length < size || (i === 0 && !isWholeText)) continue;
+/** "Find Manthan Logistics, Telangana, Active" -> "Manthan Logistics" + Telangana + Active */
+export function removeExtraWords(text: string): WithoutExtras {
+  const words: Word[] = text
+    .split(/[\s,;()]+/)
+    .filter((w) => /[a-z0-9]/i.test(w))
+    .map((w, index) => ({ text: w, index }));
+  const ignored: Word[] = [];
+  /** Takes `size` words out at `at` and remembers them as one. */
+  const leaveOut = (at: number, size: number) => {
+    const removed = words.splice(at, size);
+    ignored.push({ text: removed.map((w) => w.text).join(" "), index: removed[0]!.index });
+  };
+  const plainAt = (at: number, size: number) =>
+    at >= 0 && at + size <= words.length ? plain(words.slice(at, at + size).map((w) => w.text)) : "";
+
+  let status: Status | null = null;
+  for (let i = 0; i < words.length; ) {
+    const size = [2, 1].find((n) => STATUS_WORDS.has(plainAt(i, n)));
+    if (size) {
+      status ??= STATUS_WORDS.get(plainAt(i, size))!;
+      leaveOut(i, size);
+    } else if (/^(19|20)\d\d$/.test(plainAt(i, 1))) leaveOut(i, 1);
+    else i++;
+  }
+  if (plainAt(0, 1) === "find") leaveOut(0, 1);
+  if (plainAt(words.length - 2, 2) === "companydetails") leaveOut(words.length - 2, 2);
+
+  let state: State | null = null;
+  for (let i = 0; i < words.length && !state; i++) {
+    for (const size of [2, 1]) {
+      // A state first in a longer text ("Delhi Foods") is more likely part of a name.
+      if (i + size > words.length || (i === 0 && size !== words.length)) continue;
+      const group = words.slice(i, i + size).map((w) => w.text);
       state = readState(group, i + size === words.length);
       if (state) {
-        i += size;
+        words.splice(i, size);
         break;
       }
     }
-    const word = words[i];
-    if (word === undefined) break;
-    if (FILLER.has(plain([word]))) ignored.push(word);
-    else kept.push(word);
+  }
+  for (let i = 0; i < words.length; ) {
+    if (FILLER.has(plainAt(i, 1))) leaveOut(i, 1);
+    else i++;
   }
 
   // "Udayan Healthcare Limited India": here India is a place, not part of the name.
-  const parsed = parseName(kept.join(" ")).words;
-  if (parsed.at(-1) === "india" && LEGAL_WORDS.has(parsed.at(-2) ?? "")) ignored.push(kept.pop()!);
+  const parsed = parseName(words.map((w) => w.text).join(" ")).words;
+  if (parsed.at(-1) === "india" && LEGAL_WORDS.has(parsed.at(-2) ?? "")) leaveOut(words.length - 1, 1);
 
-  return { text: kept.join(" "), state, ignored };
+  return {
+    text: words.map((w) => w.text).join(" "),
+    state,
+    status,
+    ignored: ignored.sort((a, b) => a.index - b.index).map((w) => w.text),
+  };
 }

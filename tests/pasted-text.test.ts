@@ -72,8 +72,8 @@ describe("company numbers inside pasted text", () => {
     expect(title(q)).toBe("The name and number don’t match");
   });
 
-  it("warns even when the other name is unknown, or has a different legal form", () => {
-    expect(search(`Zomato ${CIN}`).numberCheck?.problem).toBe("name_differs");
+  it("warns when the legal form differs, but not when the other name is unknown", () => {
+    expect(search(`Zomato ${CIN}`).numberCheck?.problem).toBe("name_unconfirmed");
     expect(search(`Manthan Logistics Limited ${CIN}`).numberCheck?.problem).toBe("name_differs");
   });
 

@@ -1,4 +1,5 @@
 import type { SearchResponse } from "./api/search-response";
+import type { Status } from "./companies/types";
 import { countCompanies } from "./format";
 
 export interface Notice {
@@ -10,8 +11,33 @@ export interface Notice {
 
 const COMPARE = "Check the state, year and company number before you pick one.";
 
+const STATUS_COMPANIES: Record<Status, string> = {
+  Active: "active companies",
+  Amalgamated: "amalgamated companies",
+  "Strike Off": "struck off companies",
+  "Under Liquidation": "companies under liquidation",
+};
+
+/** Says which words were not used, and what to use instead of a typed status. */
+export function leftOutNote({ ignoredWords, statusInText }: SearchResponse): string | null {
+  if (ignoredWords.length === 0) return null;
+  const leftOut = `Left out ${ignoredWords.map((w) => `“${w}”`).join(", ")}.`;
+  if (!statusInText) return leftOut;
+  return `${leftOut} Use the Status filter to see only ${STATUS_COMPANIES[statusInText]}.`;
+}
+
 /** The one line above the results that says how sure we are. */
 export function noticeFor(r: SearchResponse): Notice | null {
+  const notice = mainNotice(r);
+  if (!r.stateCheck || r.matches.length === 0) return notice;
+  const wrongState = `This company is in ${r.stateCheck.actual}, not ${r.stateCheck.typed}`;
+  if (!notice) {
+    return { title: wrongState, detail: "Check that this is the company you mean.", warning: true };
+  }
+  return { ...notice, detail: `${notice.detail ?? ""} ${wrongState}.`.trim() };
+}
+
+function mainNotice(r: SearchResponse): Notice | null {
   const first = r.matches[0];
   if (!first) return null;
 
@@ -21,6 +47,12 @@ export function noticeFor(r: SearchResponse): Notice | null {
       title: "The name and number don’t match",
       detail: `You typed “${r.numberCheck.name}”, but ${r.numberCheck.number} belongs to a company with a different name.${others}`,
       warning: true,
+    };
+  }
+  if (r.numberCheck?.problem === "name_unconfirmed") {
+    return {
+      title: "We couldn’t confirm the name",
+      detail: "This company has the number you typed, but the rest of the text doesn’t include its name.",
     };
   }
   if (r.numberCheck?.problem === "old_name") {

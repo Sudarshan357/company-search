@@ -16,23 +16,40 @@ export const startsOrMisspellsWord: WordTest = (typed, word, isLast) =>
   LONG_FORMS.get(typed) === word;
 
 /**
+ * What a half-typed word such as "l" may stand for. "after_name": Limited or Private
+ * only once the rest of the name is there. "always": at any point.
+ */
+export type LegalGuess = "after_name" | "always";
+
+/**
  * True when every typed word pairs with its own word in the name, in any order.
  * "Private" and "Limited" can pair, but cannot be the only words that do.
  */
-export function matchesAllWords(typed: string[], name: string[], test: WordTest): boolean {
+export function matchesAllWords(
+  typed: string[],
+  name: string[],
+  test: WordTest,
+  legalGuess: LegalGuess = "always",
+): boolean {
   if (typed.length === 0 || typed.length > name.length) return false;
   const used = new Set<number>();
-  const pair = (i: number, foundRealWord: boolean): boolean => {
-    if (i === typed.length) return foundRealWord;
+  // India is optional: "manthan logistics l" also fits Manthan Logistics India.
+  const nameIsComplete = () =>
+    name.every((word, j) => used.has(j) || LEGAL_WORDS.has(word) || word === "india");
+  const pair = (i: number, foundRealWord: boolean, guessed: boolean): boolean => {
+    if (i === typed.length) {
+      return foundRealWord && (!guessed || legalGuess === "always" || nameIsComplete());
+    }
     return name.some((word, j) => {
       if (used.has(j) || !test(typed[i]!, word, i === typed.length - 1)) return false;
       used.add(j);
-      const ok = pair(i + 1, foundRealWord || !LEGAL_WORDS.has(word));
+      const isLegal = LEGAL_WORDS.has(word);
+      const ok = pair(i + 1, foundRealWord || !isLegal, guessed || (isLegal && typed[i] !== word));
       used.delete(j);
       return ok;
     });
   };
-  return pair(0, false);
+  return pair(0, false, false);
 }
 
 /**

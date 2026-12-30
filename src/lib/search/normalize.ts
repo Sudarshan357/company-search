@@ -14,7 +14,7 @@ export const LEGAL_WORDS = new Set(["private", "limited"]);
 
 const SHORT_FORMS = new Map([
   ...["pvt", "prvt", "pvte", "pte", "pvrt"].map((w) => [w, "private"] as const),
-  ...["ltd", "lmt", "lmtd", "ltdd", "lt", "limt", "litd"].map((w) => [w, "limited"] as const),
+  ...["ltd", "ldt", "lmt", "lmtd", "ltdd", "lt", "limt", "litd"].map((w) => [w, "limited"] as const),
 ]);
 
 /** Legal words are the same everywhere, so their misspellings are always safe to fix. */

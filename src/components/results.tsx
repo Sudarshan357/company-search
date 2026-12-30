@@ -1,6 +1,6 @@
 import type { SearchResponse } from "../lib/api/search-response";
 import { countCompanies } from "../lib/format";
-import { noticeFor } from "../lib/notice";
+import { leftOutNote, noticeFor } from "../lib/notice";
 import type { State } from "../lib/companies/types";
 import type { ReasonType } from "../lib/search";
 import { buttonStyle } from "./button-style";
@@ -82,10 +82,11 @@ function StateConflict({ data, onState }: Pick<ResultsProps, "data" | "onState">
 
 /** Says how the text was read, whenever part of it was not used as a name. */
 function ReadingNote({ data }: { data: SearchResponse }) {
-  const { stateInText: typed, ignoredWords, total, hiddenByFilters } = data;
+  const { stateInText: typed, total, hiddenByFilters } = data;
   const others = total + hiddenByFilters - (typed?.inState ?? 0);
   const notes: string[] = [];
-  if (ignoredWords.length > 0) notes.push(`Left out ${ignoredWords.map((w) => `“${w}”`).join(", ")}.`);
+  const leftOut = leftOutNote(data);
+  if (leftOut) notes.push(leftOut);
   if (typed && !typed.filterState) {
     if (typed.inState === 0) notes.push(`You typed ${typed.state}, but none of these is there.`);
     else if (others > 0) {
