@@ -51,3 +51,23 @@ describe('"in" right before a state', () => {
     expect(search("in Zomato Delhi").matches).toEqual([]);
   });
 });
+
+describe('"companies" is an extra word, like "company"', () => {
+  it("textile companies in Kerala: the 5 Textiles companies there come first", () => {
+    const r = search("textile companies in Kerala");
+    expect(r.matches.slice(0, 5).map((m) => [m.company.state, m.reason.field])).toEqual(
+      Array(5).fill(["Kerala", "name"]),
+    );
+    expect(r.matches.slice(0, 5).every((m) => m.company.name.includes("Textiles"))).toBe(true);
+    expect(r.stateInText).toEqual({ state: "Kerala", inState: 6, filterState: null });
+    expect(r.ignoredWords).toEqual(["companies"]);
+  });
+
+  it("companies in Delhi lists the 70 there", () => {
+    expect(search("companies in Delhi").matches).toHaveLength(70);
+  });
+
+  it.each(["companies", "Zomato companies"])("%s finds nothing", (q) => {
+    expect(search(q).matches).toEqual([]);
+  });
+});
