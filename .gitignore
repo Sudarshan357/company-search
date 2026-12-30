@@ -1,0 +1,6 @@
+node_modules/
+.next/
+.vercel/
+.env*
+# Built from companies.csv by npm run build:data
+src/data/companies.json
