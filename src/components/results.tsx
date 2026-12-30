@@ -1,7 +1,8 @@
 import type { SearchResponse } from "../lib/api/search-response";
 import { countCompanies } from "../lib/format";
 import { noticeFor } from "../lib/notice";
-import type { Match, ReasonType } from "../lib/search";
+import type { State } from "../lib/companies/types";
+import type { ReasonType } from "../lib/search";
 import { buttonStyle } from "./button-style";
 import { CompanyList, type ListedCompany } from "./company-list";
 
@@ -22,15 +23,27 @@ export const PAGE_SIZE = 20;
 const MORE_STEP = 40;
 const CLOSEST_SHOWN = 5;
 
-/** Matches arrive ranked, so each reason is already one unbroken run. */
-function groupByReason(matches: Match[]) {
-  const groups = new Map<ReasonType, ListedCompany[]>();
+interface Group {
+  title: string;
+  type: ReasonType;
+  companies: ListedCompany[];
+}
+
+/** Matches arrive ranked, so each group is already one unbroken run. */
+function groupMatches({ matches, stateInText, numberCheck }: SearchResponse): Group[] {
+  // With a typed state, its companies come first and get their own headings.
+  const typedState = stateInText?.state;
+  const isMixed = new Set(matches.map((m) => m.company.state === typedState)).size > 1;
+  const groups = new Map<string, Group>();
   for (const { company, reason, sameNameCount } of matches) {
-    const group = groups.get(reason.type) ?? [];
-    group.push({ company, sameNameCount, viaOldName: reason.field === "oldName" });
-    groups.set(reason.type, group);
+    const place = !isMixed ? "" : company.state === typedState ? `, in ${typedState}` : ", in other states";
+    const title = GROUP_TITLES[reason.type] + place;
+    const group = groups.get(title) ?? { title, type: reason.type, companies: [] };
+    const viaOldName = reason.field === "oldName" || numberCheck?.problem === "old_name";
+    group.companies.push({ company, sameNameCount, viaOldName });
+    groups.set(title, group);
   }
-  return [...groups];
+  return [...groups.values()];
 }
 
 function HiddenNote({ count, noun, onClear }: { count: number; noun: string; onClear: () => void }) {
@@ -47,30 +60,41 @@ function HiddenNote({ count, noun, onClear }: { count: number; noun: string; onC
   );
 }
 
-/** Says how the text was read, whenever part of it was not used as a name. */
-function ReadingNote({ data, onSearch }: { data: SearchResponse; onSearch: (text: string) => void }) {
-  const { stateInText, ignoredWords, searchedText } = data;
-  const onlyThisState = stateInText?.found && stateInText.otherStates > 0;
-  if (!searchedText || (!onlyThisState && stateInText?.found !== false && !ignoredWords.length)) return null;
+/** The typed state and the State filter disagree. The filter wins, but never silently. */
+function StateConflict({ data, onState }: Pick<ResultsProps, "data" | "onState">) {
+  const typed = data.stateInText;
+  if (!typed?.filterState) return null;
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p>
-        {ignoredWords.length > 0 && <>Left out {ignoredWords.map((w) => `“${w}”`).join(", ")}. </>}
-        {onlyThisState && (
-          <>
-            Showing {stateInText.state} only, because you typed it. {stateInText.otherStates} more in other
-            states.
-          </>
-        )}
-        {stateInText?.found === false && <>None of these is in {stateInText.state}.</>}
+    <div className="mb-4 rounded-lg bg-former px-4 py-3 md:px-5">
+      <h2 className="text-lg font-semibold">
+        You typed {typed.state}, but the State filter is set to {typed.filterState}
+      </h2>
+      <p className="mt-0.5">
+        The filter is being used, so only {typed.filterState} is shown. {typed.state} has{" "}
+        {countCompanies(typed.inState)} that match.
       </p>
-      {onlyThisState && (
-        <button type="button" onClick={() => onSearch(searchedText)} className={buttonStyle}>
-          Show all states
-        </button>
-      )}
+      <button type="button" onClick={() => onState(typed.state)} className={`mt-3 mb-1 ${buttonStyle}`}>
+        Use {typed.state} instead
+      </button>
     </div>
   );
+}
+
+/** Says how the text was read, whenever part of it was not used as a name. */
+function ReadingNote({ data }: { data: SearchResponse }) {
+  const { stateInText: typed, ignoredWords, total, hiddenByFilters } = data;
+  const others = total + hiddenByFilters - (typed?.inState ?? 0);
+  const notes: string[] = [];
+  if (ignoredWords.length > 0) notes.push(`Left out ${ignoredWords.map((w) => `“${w}”`).join(", ")}.`);
+  if (typed && !typed.filterState) {
+    if (typed.inState === 0) notes.push(`You typed ${typed.state}, but none of these is there.`);
+    else if (others > 0) {
+      notes.push(
+        `You typed ${typed.state}, so companies there come first. Other states are listed below them.`,
+      );
+    }
+  }
+  return notes.length > 0 && <p className="mt-4">{notes.join(" ")}</p>;
 }
 
 function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
@@ -127,13 +151,14 @@ function NoMatch({ data, limit, onClear, onLimit }: ResultsProps) {
 interface ResultsProps {
   data: SearchResponse;
   limit: number;
+  hasFilters: boolean;
   onClear: () => void;
   onLimit: (limit: number) => void;
-  onSearch: (text: string) => void;
+  onState: (state: State) => void;
 }
 
 export function Results(props: ResultsProps) {
-  const { data, limit, onClear, onLimit, onSearch } = props;
+  const { data, limit, hasFilters, onClear, onLimit, onState } = props;
   switch (data.status) {
     case "no_match":
       return <NoMatch {...props} />;
@@ -144,6 +169,7 @@ export function Results(props: ResultsProps) {
     case "filtered_out":
       return (
         <>
+          <StateConflict data={data} onState={onState} />
           <h2 className="text-xl font-semibold">Nothing matches with these filters</h2>
           <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
         </>
@@ -159,22 +185,30 @@ export function Results(props: ResultsProps) {
     companies.every((c) => c.sameNameCount === nameHolders);
   return (
     <>
+      <StateConflict data={data} onState={onState} />
       {notice ? (
         <div className={`rounded-lg px-4 py-3 md:px-5 ${notice.warning ? "bg-former" : "bg-notice"}`}>
           <h2 className="text-lg font-semibold break-words">{notice.title}</h2>
           {notice.detail && <p className="mt-0.5 break-words">{notice.detail}</p>}
         </div>
       ) : (
-        <h2 className="text-lg font-semibold">
-          {countCompanies(data.total)} {isBrowsing ? "in this list" : "found"}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 className="text-xl font-semibold">
+            {countCompanies(data.total)} {isBrowsing ? "in this list" : "found"}
+          </h2>
+          {isBrowsing && hasFilters && (
+            <button type="button" onClick={onClear} className={buttonStyle}>
+              Clear filters
+            </button>
+          )}
+        </div>
       )}
-      <ReadingNote data={data} onSearch={onSearch} />
+      <ReadingNote data={data} />
       <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
-      {groupByReason(data.matches).map(([type, companies]) => (
+      {groupMatches(data).map(({ title, type, companies }) => (
         <CompanyList
-          key={type}
-          title={GROUP_TITLES[type]}
+          key={title}
+          title={title}
           companies={
             countedInNotice(type, companies)
               ? companies.map((c) => ({ ...c, sameNameCount: undefined }))

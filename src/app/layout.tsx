@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Company search
             </a>
             <p className="text-sm text-band-text">
-              {companies} companies, {states.length} states
+              {companies} companies, {states} states
             </p>
           </div>
         </header>

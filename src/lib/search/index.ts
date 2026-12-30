@@ -79,17 +79,26 @@ export interface SearchResult {
   searchedText: string;
   /** Filler words that had to be left out to find anything, as typed. */
   ignoredWords: string[];
-  /** A state typed with the name. When `found`, only that state is shown. */
-  stateInText: { state: State; found: boolean; otherStates: number } | null;
-  /** Set when a company number in the text is unknown, or belongs to another name. */
+  /** A state typed with the name. Its companies are listed first. */
+  stateInText: StateInText | null;
+  /** Set when there is something to say about a company number in the text. */
   numberCheck: NumberCheck | null;
+}
+
+export interface StateInText {
+  state: State;
+  /** How many of the matches are in that state, before filters. */
+  inState: number;
+  /** The state filter, when it disagrees with the typed state. The filter wins. */
+  filterState: State | null;
 }
 
 export interface NumberCheck {
   number: string;
   /** The rest of the text. Empty when only a number was typed. */
   name: string;
-  problem: "not_found" | "name_differs";
+  /** "old_name" is not a mistake: the name typed is what the company used to be called. */
+  problem: "not_found" | "name_differs" | "old_name";
 }
 
 export interface Filters {
@@ -301,21 +310,22 @@ export function createSearch(companies: readonly Company[]) {
     }
     if (trimmed.base.length < 2) {
       if (!extras.state) return "too_general";
-      return { ...extras, matches: browse({}), searchedText: "", query: trimmed };
+      return { ...extras, matches: browse({ state: extras.state }), searchedText: "", query: trimmed };
     }
     return { ...extras, matches: [], searchedText: extras.text, query: trimmed };
   }
 
-  /** Does the text name this company, now or before? */
-  function namesCompany(text: string, { company }: Match): boolean {
-    const entry = entries.find((e) => e.company === company)!;
-    const fits = (q: Query) =>
-      [entry.current, entry.old].some((name) => {
-        const type = name && matchName(q, name, false, true);
-        return type && type !== "different_legal_form";
+  /** Is this text the company's name today, its old name, or neither? */
+  function whichName(text: string, { company }: Match): "current" | "old" | null {
+    const { current, old } = entries.find((e) => e.company === company)!;
+    const typed = [toQuery(text), toQuery(removeExtraWords(text).text)];
+    const fits = (name: ParsedName) =>
+      typed.some((q) => {
+        const type = q.base ? matchName(q, name, false, true) : "exact_name";
+        return type !== null && type !== "different_legal_form";
       });
-    const trimmed = toQuery(removeExtraWords(text).text);
-    return trimmed.base === "" || fits(toQuery(text)) || fits(trimmed);
+    if (fits(current)) return "current";
+    return old && fits(old) ? "old" : null;
   }
 
   /** For text with a company number in it. The number decides; the name is checked against it. */
@@ -332,9 +342,13 @@ export function createSearch(companies: readonly Company[]) {
     const hasName = toQuery(rest).words.length > 0;
     const exact = byNumber(false);
     const found = exact.length > 0 ? exact : byNumber(true);
-    const nameFits = !hasName || found.some((m) => namesCompany(rest, m));
+    const names = hasName ? found.map((m) => whichName(rest, m)) : [];
+    const nameFits = !hasName || names.some((n) => n !== null);
 
-    if (exact.length > 0 && (nameFits || numbers.length > 1)) return { matches: exact, numberCheck: null };
+    if (exact.length > 0 && (nameFits || numbers.length > 1)) {
+      const usesOldName = exact.length === 1 && names[0] === "old";
+      return { matches: exact, numberCheck: usesOldName ? { number, name: rest, problem: "old_name" } : null };
+    }
     if (found.length > 0 && nameFits) {
       return { matches: found, numberCheck: { number, name: rest, problem: "not_found" } };
     }
@@ -367,12 +381,12 @@ export function createSearch(companies: readonly Company[]) {
       ...extra,
     });
     /** Applies the filters and fills in the counts. `all` is every match before filters. */
-    const answer = (all: Match[], shown: Match[], extra: Partial<SearchResult>) => {
-      const matches = shown.filter((m) => passes(m.company, filters));
+    const answer = (all: Match[], extra: Partial<SearchResult>) => {
+      const matches = all.filter((m) => passes(m.company, filters));
       const count = (type: ReasonType) => all.filter((m) => m.reason.type === type).length;
-      return result(matches.length > 0 ? "ok" : shown.length > 0 ? "filtered_out" : "no_match", {
+      return result(matches.length > 0 ? "ok" : all.length > 0 ? "filtered_out" : "no_match", {
         matches,
-        hiddenByFilters: shown.length - matches.length,
+        hiddenByFilters: all.length - matches.length,
         exactNameCount: count("exact_name"),
         nameWithoutFormCount: count("name_without_legal_form"),
         formerNameCount: count("exact_old_name"),
@@ -390,7 +404,7 @@ export function createSearch(companies: readonly Company[]) {
     const { numbers, rest } = extractNumbers(text);
     if (numbers.length > 0) {
       const { matches, numberCheck } = findByNumber(numbers, rest);
-      return answer(matches, matches, { numberCheck });
+      return answer(matches, { numberCheck });
     }
 
     const found = findByName(rest || text);
@@ -409,17 +423,17 @@ export function createSearch(companies: readonly Company[]) {
       });
     }
 
-    // A typed state narrows the list like the filter does, unless the filter is already set.
-    const typedState = filters.state ? null : state;
-    const inState = typedState ? matches.filter((m) => m.company.state === typedState) : [];
-    const shown = inState.length > 0 ? inState : matches;
-    return answer(matches, shown, {
+    // A typed state is a hint, not a filter: its companies move up, and the rest stay.
+    const isInState = (m: Match) => m.company.state === state;
+    const inState = state ? matches.filter(isInState) : [];
+    const ordered = state ? [...inState, ...matches.filter((m) => !isInState(m))] : matches;
+    return answer(ordered, {
       searchedText,
       ignoredWords: ignored,
-      stateInText: typedState && {
-        state: typedState,
-        found: inState.length > 0,
-        otherStates: matches.length - inState.length,
+      stateInText: state && {
+        state,
+        inState: inState.length,
+        filterState: filters.state && filters.state !== state ? filters.state : null,
       },
     });
   };

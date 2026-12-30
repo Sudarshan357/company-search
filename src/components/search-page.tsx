@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { STATE_CODES, STATUSES, type State } from "../lib/companies/types";
+import { STATE_CODES, STATUSES } from "../lib/companies/types";
 import { recallLimit, rememberLimit, rememberPageParams, toPageParams } from "../lib/last-search";
 import { MAX_QUERY_LENGTH } from "../lib/search/limits";
 import { buttonStyle } from "./button-style";
@@ -46,7 +46,7 @@ function Filter({
   );
 }
 
-export function SearchPage({ states }: { states: [State, number][] }) {
+export function SearchPage() {
   // The address holds the search, so reload, back and shared links all restore it.
   const address = useSearchParams();
   // A link can carry anything, so unknown filters are dropped.
@@ -123,7 +123,7 @@ export function SearchPage({ states }: { states: [State, number][] }) {
                 spellCheck={false}
                 value={text}
                 onChange={(e) => searchFor(e.target.value)}
-                className="h-14 w-full rounded-lg bg-sheet pr-20 pl-4 text-lg text-ink"
+                className="h-16 w-full rounded-lg bg-sheet pr-20 pl-4 text-lg text-ink"
               />
               {text && (
                 <button
@@ -172,19 +172,7 @@ export function SearchPage({ states }: { states: [State, number][] }) {
         className="mx-auto w-full max-w-5xl px-4 pt-7 pb-14 md:px-8 md:pt-9"
         aria-busy={phase === "loading"}
       >
-        {phase === "idle" && (
-          <HomeStart
-            states={states}
-            onSearch={(example) => {
-              searchFor(example);
-              window.scrollTo(0, 0);
-            }}
-            onState={(chosen) => {
-              setState(chosen);
-              window.scrollTo(0, 0);
-            }}
-          />
-        )}
+        {phase === "idle" && <HomeStart onSearch={searchFor} />}
         {phase === "too_long" && (
           <p className="text-lg">
             That’s too long to be a company name. Keep it under {MAX_QUERY_LENGTH} characters.
@@ -205,7 +193,11 @@ export function SearchPage({ states }: { states: [State, number][] }) {
               data={data}
               limit={limit}
               onClear={clearFilters}
-              onSearch={searchFor}
+              onState={(next) => {
+                setState(next);
+                setLimit(PAGE_SIZE);
+              }}
+              hasFilters={Boolean(state || status)}
               onLimit={(next) => {
                 // While a new search loads, these buttons still belong to the old one.
                 if (data.query === text.trim()) setLimit(next);

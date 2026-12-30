@@ -54,6 +54,7 @@ To change the data, edit `companies.csv` and rebuild. If a row is invalid, the b
 - **"Pvt Ltd" equals "Private Limited", but "Limited" does not.** They are different kinds of company.
 - **Spelling is forgiven only when nothing matches as typed,** and by one or two letters per word at most. Every word typed must fit.
 - **Extra words are dropped only when nothing matches with them,** and only known ones: a state, or words like "The" and "& Co". The page says what it left out.
+- **A typed state is a hint, not a filter.** Its companies come first and the rest stay below. If it disagrees with the State filter, the filter wins and the page says so.
 - **When a name and number disagree, the page shows both** and leaves the choice to the person.
 - **Companies with the same name are listed by state and date.** The page does not guess which one is "better".
 - **No database.** The CSV is 61 KB, so it is searched in memory. See [ARCHITECTURE.md](ARCHITECTURE.md) for what changes at full scale.

@@ -1,7 +1,7 @@
 import data from "../../data/companies.json";
 import { createSearch } from "../search";
 import { createRelated } from "../search/related";
-import type { Company, State } from "./types";
+import type { Company } from "./types";
 
 // The JSON was checked when it was generated from companies.csv.
 const companies = data as Company[];
@@ -22,15 +22,11 @@ export function getRelated(company: Company) {
 
 export const getAllCompanies = (): readonly Company[] => companies;
 
-/** For the header and the home page, so the numbers always match the data. */
-export function getStats() {
-  const perState = new Map<State, number>();
-  for (const { state } of companies) perState.set(state, (perState.get(state) ?? 0) + 1);
-  return {
-    companies: companies.length,
-    states: [...perState].sort(([a], [b]) => a.localeCompare(b)),
-  };
-}
+/** For the header, so the numbers always match the data. */
+export const getStats = () => ({
+  companies: companies.length,
+  states: new Set(companies.map((c) => c.state)).size,
+});
 
 export const getCompany = (companyNumber: string) =>
   companies.find((c) => c.companyNumber === companyNumber);

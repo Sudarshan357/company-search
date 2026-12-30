@@ -23,6 +23,12 @@ export function noticeFor(r: SearchResponse): Notice | null {
       warning: true,
     };
   }
+  if (r.numberCheck?.problem === "old_name") {
+    return {
+      title: `Formerly ${first.company.oldName}`,
+      detail: `The number is right. This company is now called ${first.company.name}.`,
+    };
+  }
   if (r.numberCheck?.problem === "not_found" && first.reason.field !== "companyNumber") {
     return {
       title: "No company has this number",

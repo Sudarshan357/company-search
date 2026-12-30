@@ -29,12 +29,36 @@ describe("company numbers inside pasted text", () => {
     `Manthan Logistics Pvt. Ltd. (CIN: ${CIN})`,
     `${CIN} - Manthan Logistics`,
     `${CIN}, manthn logistics, Telangana`,
-    `Harbourly Electricals Pvt Ltd ${CIN}`,
+    `${CIN}.`,
+    `${CIN.toLowerCase()}.`,
+    `u16488 tg1997 ptc100685.`,
+    `cin ${CIN.toLowerCase()}.`,
   ])("%s", (q) => {
     const r = search(q);
     expect(r.matches.map((m) => m.company.companyNumber)).toEqual([CIN]);
     expect(r.matches[0]!.reason.type).toBe("exact_number");
     expect(r.numberCheck?.problem ?? null).toBeNull();
+  });
+
+  it.each(["Harbourly Electricals", "Harbourly Electricals Pvt. Ltd.", "harborly electricals"])(
+    "%s + its number: no warning, says Formerly",
+    (oldName) => {
+      const q = `${oldName} ${CIN}`;
+      const r = search(q);
+      expect(r.matches.map((m) => m.company.companyNumber)).toEqual([CIN]);
+      expect(r.numberCheck?.problem).toBe("old_name");
+      const notice = noticeFor({ ...r, query: q, total: 1, closestTotal: 0 })!;
+      expect(notice.title).toBe("Formerly Harbourly Electricals Private Limited");
+      expect(notice.warning).toBeFalsy();
+    },
+  );
+
+  it("every old name with its number is accepted without a warning", () => {
+    for (const c of companies.filter((c) => c.oldName)) {
+      const r = search(`${c.oldName} ${c.companyNumber}`);
+      expect(r.matches.map((m) => m.company)).toEqual([c]);
+      expect(r.numberCheck?.problem).toBe("old_name");
+    }
   });
 
   it("warns when the name belongs to another company, and shows both", () => {
@@ -91,6 +115,15 @@ describe("filters without any text", () => {
     expect(search("  ", { state: "Karnataka", status: "Active" }).matches).toHaveLength(expected);
   });
 
+  it("pages through the full list, with the total on every page", async () => {
+    const page = async (limit: number) =>
+      (await GET(new Request(`http://localhost/api/search?state=Karnataka&limit=${limit}`))).json();
+    const [first, all] = [await page(20), await page(100)];
+    expect([first.total, first.matches.length]).toEqual([62, 20]);
+    expect([all.total, all.matches.length]).toEqual([62, 62]);
+    expect(all.matches.slice(0, 20)).toEqual(first.matches);
+  });
+
   it("works through the API, which still refuses an entirely empty search", async () => {
     const get = (q: string) => GET(new Request(`http://localhost/api/search${q}`));
     expect(await (await get("?state=Karnataka")).json()).toMatchObject({ status: "ok", total: 62 });
@@ -101,26 +134,51 @@ describe("filters without any text", () => {
 describe("extra words", () => {
   const manthan = companies.filter((c) => /^Manthan Logistics /.test(c.name));
 
-  it.each(["Manthan Logistics Telangana", "manthan logistics, telengana", "Manthan Logistics Pvt Ltd Telangana",
-    "Manthan Logistics TG", "Manthan Logistics Telan"])("%s: the two in Telangana", (q) => {
+  it.each(["Manthan Logistics Telangana", "manthan logistics, telengana", "Manthan Logistics TG",
+    "Manthan Logistics Telan"])("%s: Telangana first, the others still listed", (q) => {
     const r = search(q);
-    expect(r.matches.map((m) => [m.company.name, m.company.state])).toEqual(
-      Array(2).fill(["Manthan Logistics Private Limited", "Telangana"]),
-    );
-    expect(r.stateInText).toMatchObject({ state: "Telangana", found: true });
-    expect(r.stateInText!.otherStates).toBeGreaterThan(0);
+    expect(r.matches).toHaveLength(manthan.length);
+    const states = r.matches.map((m) => m.company.state);
+    expect(states.slice(0, 2)).toEqual(["Telangana", "Telangana"]);
+    expect(states.slice(2)).not.toContain("Telangana");
+    expect(r.stateInText).toEqual({ state: "Telangana", inState: 2, filterState: null });
+    expect(r.hiddenByFilters).toBe(0);
   });
 
-  it("shows other states, and says so, when none is in the typed state", () => {
+  it("puts the state first even when another state has the better name match", () => {
+    const { matches } = search("Udayan Healthcare Limited Telangana");
+    expect(matches).toHaveLength(5);
+    expect(matches[0]!.company).toMatchObject({ state: "Telangana", name: "Udayan Healthcare Private Limited" });
+    expect(matches[1]!.reason.type).toBe("exact_name");
+  });
+
+  it("says so when none is in the typed state", () => {
     const r = search("Everline Foods Kerala");
     expect(r.matches[0]!.company.state).toBe("West Bengal");
-    expect(r.stateInText).toMatchObject({ state: "Kerala", found: false });
+    expect(r.stateInText).toMatchObject({ state: "Kerala", inState: 0 });
   });
 
-  it("lets the state filter win over a typed state", () => {
+  it("reports a typed state that disagrees with the filter, and follows the filter", () => {
     const r = search("Manthan Logistics Telangana", { state: "Karnataka" });
     expect(r.matches.map((m) => m.company.state)).toEqual(["Karnataka"]);
-    expect(r.stateInText).toBeNull();
+    expect(r.stateInText).toEqual({ state: "Telangana", inState: 2, filterState: "Karnataka" });
+  });
+
+  it("reports the disagreement even when it leaves nothing to show", () => {
+    expect(search("Everline Foods West Bengal", { state: "Kerala" })).toMatchObject({
+      status: "filtered_out",
+      stateInText: { state: "West Bengal", filterState: "Kerala" },
+    });
+    expect(search("Telangana", { state: "Karnataka" })).toMatchObject({
+      status: "filtered_out",
+      stateInText: { state: "Telangana", filterState: "Karnataka" },
+    });
+  });
+
+  it("has nothing to report when the typed state and the filter agree", () => {
+    const r = search("Manthan Logistics Telangana", { state: "Telangana" });
+    expect(r.matches).toHaveLength(2);
+    expect(r.stateInText?.filterState ?? null).toBeNull();
   });
 
   it("lists a state typed on its own", () => {
@@ -153,7 +211,8 @@ describe("extra words", () => {
     expect(search("The Kaveriya Traders").closest).toHaveLength(6);
   });
 
-  it.each(["The Zomato", "Zomato Telangana", "Delhi Foods", "Zomato Pvt Lmt", "Tata Steels Karnataka"])(
+  it.each(["Zomato Logistics", "The Zomato Logistics", "M/s Zomato Logistics Pvt. Lmt", "Zomato Logistics Telangana",
+    "Shree Manthan Logistics", "New Manthan Logistics", "The Zomato", "Zomato Telangana", "Delhi Foods", "Zomato Pvt Lmt", "Tata Steels Karnataka"])(
     "%s still finds nothing",
     (q) => expect(search(q)).toMatchObject({ status: "no_match", matches: [], closest: [] }),
   );
