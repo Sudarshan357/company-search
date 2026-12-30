@@ -15,9 +15,9 @@ companies.json ──► search module ──► /api/search ──► search pa
 Someone types **"kaveria trading"** and picks **Karnataka**.
 
 1. **Page** ([search-page.tsx](src/components/search-page.tsx), [use-search.ts](src/components/use-search.ts)). It waits for a 200 ms pause in typing, cancels any older request, and calls `/api/search?q=kaveria+trading&state=Karnataka`. The same search goes into the page address, so reload, back and sharing work.
-2. **API** ([route.ts](src/app/api/search/route.ts), [search-request.ts](src/lib/api/search-request.ts)). It checks the input: text present and at most 150 characters, state and status from the known lists. Bad input gets a 400 with a readable message. The route contains no search logic.
-3. **Clean the text** ([normalize.ts](src/lib/search/normalize.ts)). Lower case, no punctuation, "Pvt Ltd" becomes "private limited", and the legal ending is separated from the name.
-4. **Match** ([search/index.ts](src/lib/search/index.ts)). Every company's number, name and old name is compared. Nothing contains "kaveria", so a second pass allows small spelling mistakes. "kaveria" is one letter from "kaveriya", so six companies match.
+2. **API** ([route.ts](src/app/api/search/route.ts), [search-request.ts](src/lib/api/search-request.ts)). It checks the input: some text or a filter, at most 150 characters, state and status from the known lists. Bad input gets a 400 with a readable message. The route contains no search logic.
+3. **Clean the text** ([extract-numbers.ts](src/lib/search/extract-numbers.ts), [normalize.ts](src/lib/search/normalize.ts)). A company number anywhere in the text is pulled out and looked up directly; there is none here. Lower case, no punctuation, "Pvt Ltd" becomes "private limited", and the legal ending is separated from the name.
+4. **Match** ([search/index.ts](src/lib/search/index.ts)). Every company's number, name and old name is compared. Nothing contains "kaveria", so a second pass allows small spelling mistakes. "kaveria" is one letter from "kaveriya", so six companies match. If the text had included a state or a word like "The", [extra-words.ts](src/lib/search/extra-words.ts) would have tried again without it.
 5. **Rank.** Matches are sorted by reason, and each keeps its reason: here, `misspelling`.
 6. **Filter.** Karnataka leaves two companies. The other four are counted, not forgotten.
 7. **Page.** It shows "No exact match, showing close spellings", the two companies, and "Your filters are hiding 4 matches".
@@ -31,6 +31,7 @@ Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts)
 | Bad data | The build stops and lists every bad row by line number |
 | A slow answer arrives after a newer search | Older requests are cancelled |
 | The API fails or the phone is offline | A clear message and "Try again" |
+| A pasted name and number disagree | A warning, with both companies shown |
 | A weak guess looks like a match | Suggestions are a separate field in the API, with their own label and style |
 | A mistyped company link | A 404 page with a search box, already filled in |
 

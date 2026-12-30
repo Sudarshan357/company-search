@@ -8,6 +8,8 @@
 @theme {
   --color-page: #f3f6f7;
   --color-sheet: #ffffff;
+  --color-band: #0c3b50;
+  --color-band-text: #c6dde8;
   --color-ink: #13242f;
   --color-muted: #51636e;
   --color-line: #d8e0e4;
@@ -38,5 +40,8 @@
   :focus-visible {
     outline: 3px solid var(--color-accent);
     outline-offset: 2px;
+  }
+  .on-band :focus-visible {
+    outline-color: #ffd36b;
   }
 }

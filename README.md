@@ -7,7 +7,8 @@ Many companies share a name: in this list of 600 made-up companies, 308 have exa
 ## What it does
 
 - **Search** by current name, old name or company number, spelling mistakes included.
-- **Filter** by state and status. The page says when a filter is hiding matches.
+- **Paste** a company number with or without the name around it. The page warns if the name and number belong to different companies.
+- **Filter** by state and status, or browse with a filter alone. The page says when a filter is hiding matches.
 - **Say how sure it is**, for example "5 companies have this exact name" or "No exact match, showing close spellings".
 - **Suggest, without pretending.** If nothing matches but the main word fits, it lists "Closest names (not a match)".
 - **Show each company on its own page**, with a number to copy, a link to share, and similar companies with the differences highlighted.
@@ -20,6 +21,8 @@ Some searches to try:
 | `Udayan Healthcare Limited` | Current names first, then a company that used to have the name |
 | `kaveria trading` | A spelling mistake |
 | `Everline Foods` | A match on an old name |
+| `CIN: U16488TG1997PTC100685` | A pasted company number |
+| `Manthan Logistics Telangana` | A state typed with the name |
 | `Kaveriya Traders` | No match, with suggestions |
 | `Zomato` | No match, and nothing to suggest |
 
@@ -50,6 +53,8 @@ To change the data, edit `companies.csv` and rebuild. If a row is invalid, the b
 - **Ranking follows fixed rules, not a score.** The order is exact number, exact name, same name with another legal form, exact old name, partial match, close spelling. Anyone can explain why one result is above another.
 - **"Pvt Ltd" equals "Private Limited", but "Limited" does not.** They are different kinds of company.
 - **Spelling is forgiven only when nothing matches as typed,** and by one or two letters per word at most. Every word typed must fit.
+- **Extra words are dropped only when nothing matches with them,** and only known ones: a state, or words like "The" and "& Co". The page says what it left out.
+- **When a name and number disagree, the page shows both** and leaves the choice to the person.
 - **Companies with the same name are listed by state and date.** The page does not guess which one is "better".
 - **No database.** The CSV is 61 KB, so it is searched in memory. See [ARCHITECTURE.md](ARCHITECTURE.md) for what changes at full scale.
 - **The search is our own small module, not a library.** General fuzzy search lets common words like "Foods" and "Private Limited" outweigh the word that matters.

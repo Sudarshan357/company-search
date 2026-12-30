@@ -25,7 +25,8 @@ export interface SearchView {
 const IDLE: SearchView = { phase: "idle", data: null, errorMessage: null };
 
 function toApiParams(query: string, state: string, status: string, limit: number): string {
-  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (query) params.set("q", query);
   if (state) params.set("state", state);
   if (status) params.set("status", status);
   return params.toString();
@@ -34,6 +35,7 @@ function toApiParams(query: string, state: string, status: string, limit: number
 export function useSearch({ text, state, status, limit }: SearchInput) {
   const query = text.trim();
   const apiParams = toApiParams(query, state, status, limit);
+  const nothingAsked = !query && !state && !status;
   const [view, setView] = useState<SearchView>(() => {
     const data = recallResult(apiParams);
     return data ? { phase: "done", data, errorMessage: null } : IDLE;
@@ -41,7 +43,7 @@ export function useSearch({ text, state, status, limit }: SearchInput) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!query) return setView(IDLE);
+    if (nothingAsked) return setView(IDLE);
     if (query.length > MAX_QUERY_LENGTH) return setView({ ...IDLE, phase: "too_long" });
 
     const remembered = recallResult(apiParams);
@@ -85,7 +87,7 @@ export function useSearch({ text, state, status, limit }: SearchInput) {
       clearTimeout(timeout);
       abort.abort();
     };
-  }, [query, apiParams, attempt]);
+  }, [query, nothingAsked, apiParams, attempt]);
 
   return { view, retry: () => setAttempt((n) => n + 1) };
 }

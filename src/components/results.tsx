@@ -47,6 +47,32 @@ function HiddenNote({ count, noun, onClear }: { count: number; noun: string; onC
   );
 }
 
+/** Says how the text was read, whenever part of it was not used as a name. */
+function ReadingNote({ data, onSearch }: { data: SearchResponse; onSearch: (text: string) => void }) {
+  const { stateInText, ignoredWords, searchedText } = data;
+  const onlyThisState = stateInText?.found && stateInText.otherStates > 0;
+  if (!searchedText || (!onlyThisState && stateInText?.found !== false && !ignoredWords.length)) return null;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <p>
+        {ignoredWords.length > 0 && <>Left out {ignoredWords.map((w) => `“${w}”`).join(", ")}. </>}
+        {onlyThisState && (
+          <>
+            Showing {stateInText.state} only, because you typed it. {stateInText.otherStates} more in other
+            states.
+          </>
+        )}
+        {stateInText?.found === false && <>None of these is in {stateInText.state}.</>}
+      </p>
+      {onlyThisState && (
+        <button type="button" onClick={() => onSearch(searchedText)} className={buttonStyle}>
+          Show all states
+        </button>
+      )}
+    </div>
+  );
+}
+
 function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
   if (shown >= total) return null;
   return (
@@ -70,15 +96,13 @@ function NoMatch({ data, limit, onClear, onLimit }: ResultsProps) {
   return (
     <>
       <h2 className="text-xl font-semibold break-words">No company matches “{data.query}”</h2>
-      {unknown && <p className="mt-1 break-words">No name in the list contains {unknown}.</p>}
+      {unknown && !data.numberCheck && (
+        <p className="mt-1 break-words">No name in the list contains {unknown}.</p>
+      )}
       <HiddenNote count={data.hiddenByFilters} noun="close name" onClear={onClear} />
       {closest.length > 0 && (
         <>
-          <CompanyList
-            dashed
-            title="Closest names (not a match)"
-            companies={closest}
-          />
+          <CompanyList dashed title="Closest names (not a match)" companies={closest} />
           {rest > 0 && (
             <button
               type="button"
@@ -105,10 +129,11 @@ interface ResultsProps {
   limit: number;
   onClear: () => void;
   onLimit: (limit: number) => void;
+  onSearch: (text: string) => void;
 }
 
 export function Results(props: ResultsProps) {
-  const { data, limit, onClear, onLimit } = props;
+  const { data, limit, onClear, onLimit, onSearch } = props;
   switch (data.status) {
     case "no_match":
       return <NoMatch {...props} />;
@@ -126,6 +151,7 @@ export function Results(props: ResultsProps) {
   }
 
   const notice = noticeFor(data);
+  const isBrowsing = data.matches[0]?.reason.type === "fits_filters";
   // The notice already counts these, so their rows need not repeat it.
   const nameHolders = data.exactNameCount || data.nameWithoutFormCount;
   const countedInNotice = (type: ReasonType, companies: ListedCompany[]) =>
@@ -134,13 +160,16 @@ export function Results(props: ResultsProps) {
   return (
     <>
       {notice ? (
-        <div className="rounded-lg bg-notice px-4 py-3 md:px-5">
+        <div className={`rounded-lg px-4 py-3 md:px-5 ${notice.warning ? "bg-former" : "bg-notice"}`}>
           <h2 className="text-lg font-semibold break-words">{notice.title}</h2>
-          {notice.detail && <p className="mt-0.5">{notice.detail}</p>}
+          {notice.detail && <p className="mt-0.5 break-words">{notice.detail}</p>}
         </div>
       ) : (
-        <h2 className="text-lg font-semibold">{countCompanies(data.total)} found</h2>
+        <h2 className="text-lg font-semibold">
+          {countCompanies(data.total)} {isBrowsing ? "in this list" : "found"}
+        </h2>
       )}
+      <ReadingNote data={data} onSearch={onSearch} />
       <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
       {groupByReason(data.matches).map(([type, companies]) => (
         <CompanyList
@@ -153,11 +182,7 @@ export function Results(props: ResultsProps) {
           }
         />
       ))}
-      <ShowMore
-        shown={data.matches.length}
-        total={data.total}
-        onMore={() => onLimit(limit + MORE_STEP)}
-      />
+      <ShowMore shown={data.matches.length} total={data.total} onMore={() => onLimit(limit + MORE_STEP)} />
     </>
   );
 }
