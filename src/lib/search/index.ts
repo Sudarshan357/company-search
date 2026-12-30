@@ -7,6 +7,7 @@ import {
   startsOrMisspellsWord,
   startsWord,
 } from "./match-words";
+import { MAX_QUERY_LENGTH } from "./limits";
 import { compact, parseName, type ParsedName } from "./normalize";
 
 /** Best first. This order is the ranking. */
@@ -64,6 +65,8 @@ export interface SearchResult {
   hiddenByFilters: number;
   /** Companies whose current name is exactly what was typed, before filters. */
   exactNameCount: number;
+  /** The same, when the legal ending was not typed: "Vasundhra Chemicals". */
+  nameWithoutFormCount: number;
   /** Companies that used to have the typed name, before filters. */
   formerNameCount: number;
   /** On no_match: typed words that resemble nothing in the data. */
@@ -74,9 +77,6 @@ export interface Filters {
   state?: State;
   status?: Status;
 }
-
-/** The longest name in the data is 45 characters. */
-export const MAX_QUERY_LENGTH = 150;
 
 interface Entry {
   company: Company;
@@ -223,17 +223,19 @@ export function createSearch(companies: readonly Company[]) {
       const name = viaOldName ? old : current;
       if (!name || !fitsBrand(brand!, name.words[0]!)) return [];
       const related = others.filter((o) => name.words.slice(1).some((w) => isRelatedWord(o, w))).length;
-      return [{ closest: { company, viaOldName, sameNameCount }, related }];
+      const length = name.base.split(" ").length;
+      return [{ closest: { company, viaOldName, sameNameCount }, related, length }];
     });
     const most = Math.max(0, ...scored.map((s) => s.related));
     return scored
       .filter((s) => s.related === most)
-      .map((s) => s.closest)
       .sort(
         (a, b) =>
-          Number(a.viaOldName) - Number(b.viaOldName) ||
-          (tieBreak(a.company) < tieBreak(b.company) ? -1 : 1),
-      );
+          Number(a.closest.viaOldName) - Number(b.closest.viaOldName) ||
+          a.length - b.length ||
+          (tieBreak(a.closest.company) < tieBreak(b.closest.company) ? -1 : 1),
+      )
+      .map((s) => s.closest);
   }
 
   return function search(text: string, filters: Filters = {}): SearchResult {
@@ -243,6 +245,7 @@ export function createSearch(companies: readonly Company[]) {
       closest: [],
       hiddenByFilters: 0,
       exactNameCount: 0,
+      nameWithoutFormCount: 0,
       formerNameCount: 0,
       unknownWords: [],
       ...extra,
@@ -277,6 +280,7 @@ export function createSearch(companies: readonly Company[]) {
       matches,
       hiddenByFilters: all.length - matches.length,
       exactNameCount: count("exact_name"),
+      nameWithoutFormCount: count("name_without_legal_form"),
       formerNameCount: count("exact_old_name"),
     });
   };

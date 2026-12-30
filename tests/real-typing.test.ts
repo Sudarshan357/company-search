@@ -34,7 +34,10 @@ describe("closest names: suggestions, never matches", () => {
     const r = search("Kaveriya Traders");
     expect(r).toMatchObject({ status: "no_match", matches: [] });
     expect(r.closest).toHaveLength(6);
-    for (const c of r.closest) expect(c.company.name).toMatch(/^Kaveriya Trading /);
+    expect(r.closest.map((c) => c.company.name)).toEqual([
+      ...Array(5).fill("Kaveriya Trading Private Limited"),
+      "Kaveriya Trading India Private Limited",
+    ]);
   });
 
   it("works when the first word is misspelt too", () => {

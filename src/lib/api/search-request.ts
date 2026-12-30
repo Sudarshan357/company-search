@@ -1,5 +1,6 @@
 import { STATE_CODES, STATUSES, type State, type Status } from "../companies/types";
-import { MAX_QUERY_LENGTH, type Filters } from "../search";
+import type { Filters } from "../search";
+import { MAX_QUERY_LENGTH } from "../search/limits";
 
 export const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 1000;
