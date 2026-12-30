@@ -21,14 +21,17 @@ const STATUS_WORDS = new Map<string, Status>([
 
 const plain = (words: string[]) => words.join("").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-function readState(words: string[], isLast: boolean): State | null {
+type Place = "start" | "middle" | "end";
+
+function readState(words: string[], place: Place): State | null {
   const typed = plain(words);
   const match = STATES.find(
     (s) =>
       typed === s.plain ||
       isCloseSpelling(typed, s.plain) ||
-      // Codes and half-typed states only count at the very end.
-      (isLast && (typed === s.code || (typed.length >= 3 && s.plain.startsWith(typed)))),
+      // In the middle, a code could be anything. Only the last word can be half typed.
+      (place !== "middle" && typed === s.code) ||
+      (place === "end" && typed.length >= 3 && s.plain.startsWith(typed)),
   );
   return match?.state ?? null;
 }
@@ -40,7 +43,7 @@ function readState(words: string[], isLast: boolean): State | null {
 export function findStateNames(text: string): State[] {
   const words = text.split(/[^a-z]+/i).filter(Boolean);
   const found = words.flatMap((_, i) =>
-    [1, 2].flatMap((size) => (i + size <= words.length ? (readState(words.slice(i, i + size), false) ?? []) : [])),
+    [1, 2].flatMap((size) => (i + size <= words.length ? (readState(words.slice(i, i + size), "middle") ?? []) : [])),
   );
   return [...new Set(found)];
 }
@@ -59,8 +62,12 @@ interface Word {
   index: number;
 }
 
-/** "Find Manthan Logistics, Telangana, Active" -> "Manthan Logistics" + Telangana + Active */
-export function removeExtraWords(text: string): WithoutExtras {
+/**
+ * "Find Manthan Logistics, Telangana, Active" -> "Manthan Logistics" + Telangana + Active.
+ * A state at the start of a longer text may be part of a name, so it is only taken as a
+ * state when `stateFirst` is set.
+ */
+export function removeExtraWords(text: string, stateFirst = false): WithoutExtras {
   const words: Word[] = text
     .split(/[\s,;()]+/)
     .filter((w) => /[a-z0-9]/i.test(w))
@@ -87,12 +94,11 @@ export function removeExtraWords(text: string): WithoutExtras {
   if (plainAt(words.length - 2, 2) === "companydetails") leaveOut(words.length - 2, 2);
 
   let state: State | null = null;
-  for (let i = 0; i < words.length && !state; i++) {
+  for (let i = 0; i < (stateFirst ? 1 : words.length) && !state; i++) {
     for (const size of [2, 1]) {
-      // A state first in a longer text ("Delhi Foods") is more likely part of a name.
-      if (i + size > words.length || (i === 0 && size !== words.length)) continue;
+      if (i + size > words.length || (i === 0 && size !== words.length && !stateFirst)) continue;
       const group = words.slice(i, i + size).map((w) => w.text);
-      state = readState(group, i + size === words.length);
+      state = readState(group, i + size === words.length ? "end" : i === 0 ? "start" : "middle");
       if (state) {
         words.splice(i, size);
         break;

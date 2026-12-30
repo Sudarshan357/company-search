@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import type { SearchResponse } from "../lib/api/search-response";
 import { countCompanies } from "../lib/format";
-import { CORRECTED_TITLE, leftOutNote, noticeFor, type Notice } from "../lib/notice";
+import { CORRECTED_TITLE, leftOutNote, noticeFor, stateNote, type Notice } from "../lib/notice";
 import type { State } from "../lib/companies/types";
 import type { ReasonType } from "../lib/search";
 import { buttonStyle } from "./button-style";
@@ -83,19 +83,7 @@ function StateConflict({ data, onState }: Pick<ResultsProps, "data" | "onState">
 
 /** Says how the text was read, whenever part of it was not used as a name. */
 function ReadingNote({ data }: { data: SearchResponse }) {
-  const { stateInText: typed, total, hiddenByFilters } = data;
-  const others = total + hiddenByFilters - (typed?.inState ?? 0);
-  const notes: string[] = [];
-  const leftOut = leftOutNote(data);
-  if (leftOut) notes.push(leftOut);
-  if (typed && !typed.filterState) {
-    if (typed.inState === 0) notes.push(`You typed ${typed.state}, but none of these is there.`);
-    else if (others > 0) {
-      notes.push(
-        `You typed ${typed.state}, so companies there come first. Other states are listed below them.`,
-      );
-    }
-  }
+  const notes = [leftOutNote(data), stateNote(data)].filter(Boolean);
   return notes.length > 0 && <p className="mt-4">{notes.join(" ")}</p>;
 }
 

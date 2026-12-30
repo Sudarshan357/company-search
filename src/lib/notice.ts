@@ -30,6 +30,15 @@ export function leftOutNote({ ignoredWords, statusInText }: SearchResponse): str
   return `${leftOut} Use the Status filter to see only ${STATUS_COMPANIES[statusInText]}.`;
 }
 
+/** Says that a typed state was used, and how. A clash with the State filter has its own message. */
+export function stateNote({ stateInText: typed, total, hiddenByFilters }: SearchResponse): string | null {
+  if (!typed || typed.filterState) return null;
+  if (typed.inState === 0) return `You typed ${typed.state}, but none of these is there.`;
+  return total + hiddenByFilters > typed.inState
+    ? `You typed ${typed.state}, so companies there come first. Other states are listed below them.`
+    : `You typed ${typed.state}, so only companies there are listed.`;
+}
+
 /** The one line above the results that says how sure we are. */
 export function noticeFor(r: SearchResponse): Notice | null {
   const notice = mainNotice(r);

@@ -412,6 +412,20 @@ export function createSearch(companies: readonly Company[]) {
   }
 
   function findSpelled(text: string): NameSearch | SearchStatus {
+    const found = findWithoutExtras(text);
+    if (typeof found === "string" || found.matches.length > 0) return found;
+    // "Delhi Foods": nothing has that name, so read Delhi as a state after all.
+    const extras = removeExtraWords(text, true);
+    const query = toQuery(extras.text);
+    if (!extras.state || query.base.length < 2) return found;
+    for (const allowTypos of [false, true]) {
+      const matches = findAll(query, extras.text, allowTypos);
+      if (matches.length > 0) return { ...extras, matches, searchedText: extras.text, query, shortened: [] };
+    }
+    return found;
+  }
+
+  function findWithoutExtras(text: string): NameSearch | SearchStatus {
     const typed = toQuery(text);
     if (typed.words.length === 0) return "no_searchable_text";
     if (typed.base.length < 2) return "too_general";

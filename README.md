@@ -23,6 +23,7 @@ Some searches to try:
 | `Everline Foods` | A match on an old name |
 | `CIN: U16488TG1997PTC100685` | A pasted company number |
 | `Manthan Logistics Telangana` | A state typed with the name |
+| `Delhi Foods` | A state typed first |
 | `Kaveriya Traders` | No match, with suggestions |
 | `Zomato` | No match, and nothing to suggest |
 
@@ -54,7 +55,7 @@ To change the data, edit `companies.csv` and rebuild. If a row is invalid, the b
 - **"Pvt Ltd" equals "Private Limited", but "Limited" does not.** They are different kinds of company.
 - **Spelling is forgiven only when nothing matches as typed,** and by one or two letters per word at most. Every word typed must fit.
 - **Extra words are dropped only when nothing matches with them,** and only known ones: a state, a status, a year, or words like "The", "find" and "company details". The page says what it left out.
-- **A typed state is a hint, not a filter.** Its companies come first and the rest stay below. If it disagrees with the State filter, the filter wins and the page says so.
+- **A typed state is a hint, not a filter.** Its companies come first and the rest stay below. If it disagrees with the State filter, the filter wins and the page says so. A state typed first ("Delhi Foods") counts as a state only when nothing matches the full text.
 - **When a name and number disagree, the page shows both** and leaves the choice to the person. It warns only if the text names another company in the list. Otherwise it says it could not confirm the name.
 - **Companies with the same name are listed by state and date.** The page does not guess which one is "better".
 - **No database.** The CSV is 61 KB, so it is searched in memory. See [ARCHITECTURE.md](ARCHITECTURE.md) for what changes at full scale.
