@@ -98,9 +98,13 @@ export function removeExtraWords(text: string, stateFirst = false): WithoutExtra
     for (const size of [2, 1]) {
       if (i + size > words.length || (i === 0 && size !== words.length && !stateFirst)) continue;
       const group = words.slice(i, i + size).map((w) => w.text);
+      // Not "in Karnataka" as a misspelt "Karnataka": "in" is dealt with below.
+      if (size === 2 && plainAt(i, 1) === "in") continue;
       state = readState(group, i + size === words.length ? "end" : i === 0 ? "start" : "middle");
       if (state) {
-        words.splice(i, size);
+        // "Foods in Delhi". Anywhere else, "in" may be the start of India.
+        const hasIn = plainAt(i - 1, 1) === "in";
+        words.splice(hasIn ? i - 1 : i, hasIn ? size + 1 : size);
         break;
       }
     }

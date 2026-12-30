@@ -38,9 +38,12 @@ interface Outcome extends Expectation {
 const search = createSearch(companies);
 
 function run(expected: Expectation): Outcome {
-  const shown = search(expected.query).matches.map((m) => m.company);
+  const { matches } = search(expected.query);
+  const shown = matches.map((m) => m.company);
   const { right, alsoFine } = expected;
-  const wrong = shown.filter((c) => !right.has(c) && !alsoFine.has(c));
+  // "Also fine" means fine next to the right one. Without it, they only mislead.
+  const isRightShown = shown.some((c) => right.has(c));
+  const wrong = shown.filter((c) => !right.has(c) && !(isRightShown && alsoFine.has(c)));
   const problems: string[] = [];
 
   const page = new Set(shown.slice(0, FIRST_PAGE));
@@ -52,6 +55,12 @@ function run(expected: Expectation): Outcome {
     if (position > 0) problems.push(`first right company is number ${position + 1}`);
   }
   if (wrong.length > 0) problems.push(`${wrong.length} wrong, such as ${wrong[0]!.name}`);
+
+  // These are all spelled right, so the page must not say it corrected them.
+  const isSpelledRight = expected.type !== "typo" && expected.type !== "company number";
+  if (isSpelledRight && right.size > 0 && matches[0]?.reason.type === "misspelling") {
+    problems.push("called a spelling correction");
+  }
 
   const allShown = missing.length === 0;
   return {
