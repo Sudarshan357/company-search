@@ -1,0 +1,52 @@
+# Searches written the way a real person would type them, one per line:
+#
+#   search | type | how likely | right companies | also fine to show
+#
+# type        exact name, old name, company number, typo, extra words, state words,
+#             identical names, no-match
+# how likely  high, medium or low: would a CA, lawyer or business owner type this?
+# right       Every company the person could mean, then how many that is, in brackets.
+#             All of them must be on the first page, with one of them on top.
+#             Write "nothing" when no company should be shown.
+# also fine   Companies that may be listed too. Anything else shown is a wrong company.
+#
+# To name companies, use a company number, or words from the current name:
+#   Kaveriya Trading                  every current name with these words side by side
+#   Kaveriya Trading Private Limited  leaves out "Kaveriya Trading India Private Limited"
+#   old: Everline Foods               looks in old names instead
+#   Yashodeep Agro @ Delhi @ 2015     only in this state, only from this year
+#   Foods; old: Foods                 a semicolon adds another group
+#
+# Take the answer from companies.csv, not from what the search shows.
+# Check the file without running the search: npm run quality -- --check
+
+# Three examples
+kaveria trading | typo | high | Kaveriya Trading Private Limited (5) | Kaveriya Trading
+Vasundhra Chemicals, Delhi | state words | high | Vasundhra Chemicals @ Delhi (1) | Vasundhra Chemicals; old: Vasundhra Chemicals
+Zomato | no-match | medium | nothing |
+
+# State words
+Foods in Delhi | state words | high | Foods @ Delhi (1) | Foods; old: Foods
+textile companies in Kerala | state words | high | Textiles @ Kerala (5) | Textiles; old: Textiles
+Manthan Logistics, Telangana branch | state words | medium | Manthan Logistics @ Telangana (2) | Manthan Logistics
+Yashodeep Agro Delhi 2015 | state words | medium | Yashodeep Agro @ Delhi @ 2015 (1) | Yashodeep Agro
+
+# The common spelling of a name that is spelled differently in the list
+Kaveri Trading | typo | high | Kaveriya Trading Private Limited (5) | Kaveriya Trading
+Vasundhara Agro | typo | high | Vasundhra Agro Private Limited (2) | Vasundhra Agro; old: Vasundhra Agro
+Sahyadri Foods | typo | high | Sahyadriya Foods Private Limited (4) | Sahyadriya Foods
+Nilgiri Textiles | typo | high | Nilgirica Textiles (2) |
+
+# Half-typed or split words, filed under typo
+devgiri chem | typo | high | Devgiri Chemicals (5) | old: Devgiri Chemicals
+chandika textile pvt | typo | high | Chandika Textiles Private Limited (3) | Chandika Textiles
+blue peak software | typo | high | Bluepeak Software Private Limited (2) | Bluepeak Software
+
+# Extra words
+M/s Devgiri Chemicals | extra words | high | Devgiri Chemicals (5) | old: Devgiri Chemicals
+Yashodeep Agro 1985 | extra words | medium | Yashodeep Agro @ 1985 (1) | Yashodeep Agro
+
+# "Ltd" is the exact old name of one company. The five called this today end in "Private Limited".
+Devgiri Chemicals Ltd | identical names | high | Devgiri Chemicals; old: Devgiri Chemicals (6) |
+
+# Add yours below this line
