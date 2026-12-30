@@ -1,14 +1,18 @@
 import type { SearchResponse } from "./api/search-response";
 import type { Status } from "./companies/types";
+import type { CorrectedWord } from "./search";
 import { countCompanies } from "./format";
 
 export interface Notice {
   title: string;
   detail?: string;
+  /** The words quoted in the title, so the page can show the corrected ones in bold. */
+  corrected?: CorrectedWord[];
   /** Something the person typed is wrong, not just unclear. */
   warning?: boolean;
 }
 
+export const CORRECTED_TITLE = "Showing results for";
 const COMPARE = "Check the state, year and company number before you pick one.";
 
 const STATUS_COMPANIES: Record<Status, string> = {
@@ -67,6 +71,18 @@ function mainNotice(r: SearchResponse): Notice | null {
       detail: `${r.numberCheck.number} isn’t in the list. These match the name you typed.`,
       warning: true,
     };
+  }
+
+  if (r.correctedTo) {
+    const { words, oldName } = r.correctedTo;
+    const name = words.map((w) => w.text).join(" ");
+    const asTyped = `No company matches “${r.query}” as typed.`;
+    const old = {
+      all: ` “${name}” is an old name.`,
+      some: " For some of these, it is an old name.",
+      none: "",
+    }[oldName];
+    return { title: `${CORRECTED_TITLE} “${name}”`, detail: asTyped + old, corrected: words };
   }
 
   if (first.reason.type === "misspelling") {

@@ -5,14 +5,15 @@ import { findStateNames, removeExtraWords } from "./extra-words";
 import {
   fitsBrand,
   isRelatedWord,
-  matchesAllWords,
+  pairWords,
   startsOrMisspellsWord,
   startsWord,
   type LegalGuess,
 } from "./match-words";
 import { findMentions } from "./name-mentions";
 import { MAX_QUERY_LENGTH } from "./limits";
-import { compact, parseName, type ParsedName } from "./normalize";
+import { compact, LEGAL_WORDS, parseName, type ParsedName } from "./normalize";
+import { shortenRepeats } from "./repeated-letters";
 
 /** Best first. This order is the ranking. */
 export const REASON_ORDER = [
@@ -87,8 +88,23 @@ export interface SearchResult {
   numberCheck: NumberCheck | null;
   /** Set when a state typed next to a company number is not that company's state. */
   stateCheck: StateCheck | null;
+  /** Set when spelling was forgiven and every result corrects to the same words. */
+  correctedTo: Correction | null;
   /** A status that was left out of the name, unless the Status filter already asks for it. */
   statusInText: Status | null;
+}
+
+export interface CorrectedWord {
+  text: string;
+  /** False when the word was typed right, or only half typed. */
+  corrected: boolean;
+}
+
+export interface Correction {
+  /** In the company's own order and capitals. */
+  words: CorrectedWord[];
+  /** How many of the results have these words in an old name, not the current one. */
+  oldName: "all" | "some" | "none";
 }
 
 export interface StateCheck {
@@ -138,6 +154,8 @@ interface NameSearch {
   state: State | null;
   status: Status | null;
   ignored: string[];
+  /** Words that had a repeated letter shortened, after shortening. */
+  shortened: string[];
 }
 
 interface NumberSearch {
@@ -164,17 +182,31 @@ function matchName(
     return isOld ? "old_name_different_legal_form" : "different_legal_form";
   }
   const typed = q.base.split(" ");
-  if (matchesAllWords(typed, name.words, startsWord, legalGuess)) return "partial";
-  if (!allowTypos) return null;
-  if (matchesAllWords(typed, name.words, startsOrMisspellsWord, legalGuess)) return "misspelling";
+  if (pairWords(typed, name.words, startsWord, legalGuess)) return "partial";
+  return allowTypos && pairMisspelt(typed, name, legalGuess) ? "misspelling" : null;
+}
+
+interface Misspelt {
+  /** The positions in the name that the typed words stand for. */
+  positions: number[];
+  /** The words only fit once a space was moved. */
+  respaced: boolean;
+}
+
+function pairMisspelt(typed: string[], name: ParsedName, legalGuess: LegalGuess): Misspelt | null {
+  const pairs = pairWords(typed, name.words, startsOrMisspellsWord, legalGuess);
+  if (pairs) return { positions: pairs, respaced: false };
   // Spacing slips: "blue peak infra", "kaveriyatrading".
-  if (isCloseSpelling(joined(q), joined(name))) return "misspelling";
+  if (isCloseSpelling(typed.join(""), joined(name))) {
+    return { positions: name.base.split(" ").map((_, i) => i), respaced: true };
+  }
   for (let i = 0; i + 1 < typed.length; i++) {
     const pair = typed[i]! + typed[i + 1]!;
     // The joined pair must be spelled right, or "chandik ago" would match every Chandika.
     const test: typeof startsWord = (word, target, isLast) =>
       word === pair ? word === target : startsOrMisspellsWord(word, target, isLast);
-    if (matchesAllWords(typed.toSpliced(i, 2, pair), name.words, test, legalGuess)) return "misspelling";
+    const merged = pairWords(typed.toSpliced(i, 2, pair), name.words, test, legalGuess);
+    if (merged) return { positions: merged, respaced: true };
   }
   return null;
 }
@@ -186,9 +218,7 @@ function matchNumber(number: string, companyNumber: string, allowTypos: boolean)
   if (number.length >= 4 && companyNumber.startsWith(number)) return "partial";
   if (/^\d{6}$/.test(number) && companyNumber.endsWith(number)) return "partial";
   const nearlyComplete = Math.abs(number.length - companyNumber.length) <= 2;
-  return allowTypos && nearlyComplete && editDistance(number, companyNumber) <= 2
-    ? "misspelling"
-    : null;
+  return allowTypos && nearlyComplete && editDistance(number, companyNumber) <= 2 ? "misspelling" : null;
 }
 
 function messageFor(type: ReasonType, field: MatchedField, company: Company): string {
@@ -204,20 +234,20 @@ function messageFor(type: ReasonType, field: MatchedField, company: Company): st
     return "Close to this company number, not an exact match";
   }
   switch (type) {
-    case "exact_name": return "Exact name";
-    case "name_without_legal_form": return "Same name";
-    case "different_legal_form": return "Same name, different legal form";
-    case "misspelling": return "Close spelling";
-    default: return "Name contains your words";
+    case "exact_name":
+      return "Exact name";
+    case "name_without_legal_form":
+      return "Same name";
+    case "different_legal_form":
+      return "Same name, different legal form";
+    case "misspelling":
+      return "Close spelling";
+    default:
+      return "Name contains your words";
   }
 }
 
-function bestReason(
-  q: Query,
-  entry: Entry,
-  allowTypos: boolean,
-  legalGuess: LegalGuess,
-): MatchReason | null {
+function bestReason(q: Query, entry: Entry, allowTypos: boolean, legalGuess: LegalGuess): MatchReason | null {
   const { company, current, old } = entry;
   const found: [ReasonType | null, MatchedField][] = [
     [matchName(q, current, false, allowTypos, legalGuess), "name"],
@@ -323,6 +353,65 @@ export function createSearch(companies: readonly Company[]) {
 
   /** Before filters. Returns a status when the text has nothing to search for. */
   function findByName(text: string): NameSearch | SearchStatus {
+    const asTyped = findSpelled(text);
+    if (typeof asTyped === "string" || asTyped.matches.length > 0) return asTyped;
+    for (const { text: shorter, words } of shortenRepeats(text)) {
+      const found = findSpelled(shorter);
+      if (typeof found === "string" || found.matches.length === 0 || found.searchedText === "") continue;
+      // However well it fits now, it was not typed that way.
+      const matches = found.matches.map((m): Match => {
+        const field = m.reason.field ?? "name";
+        const message = messageFor("misspelling", field, m.company);
+        return { ...m, reason: { type: "misspelling", field, message } };
+      });
+      return { ...found, matches, shortened: words };
+    }
+    return asTyped;
+  }
+
+  /** The words every result corrects to, or null when they differ. */
+  function findCorrection({ matches, query, shortened }: NameSearch): Correction | null {
+    const isSpelling = ({ reason }: Match) =>
+      reason.type === "misspelling" && reason.field !== "companyNumber";
+    if (matches.length === 0 || !matches.every(isSpelling)) return null;
+
+    const typed = query.base.split(" ");
+    const results = matches.map(({ company, reason }) => {
+      const written = reason.field === "oldName" ? company.oldName! : company.name;
+      const name = parseName(written);
+      const display = written.replace(/[()]/g, "").split(" ");
+      const fit = pairMisspelt(typed, name, "after_name") ?? pairMisspelt(typed, name, "always");
+      if (!fit) return { words: [], form: name.form };
+      const words = fit.positions
+        .sort((a, b) => a - b)
+        .filter((i) => !LEGAL_WORDS.has(name.words[i]!))
+        .map((i): CorrectedWord => {
+          const word = name.words[i]!;
+          const typedRight = typed.some(
+            (t) => (fit.respaced ? word === t : word.startsWith(t)) && !shortened.includes(t),
+          );
+          return { text: display[i]!, corrected: !typedRight };
+        });
+      return { words, form: name.form };
+    });
+    const first = results[0]!;
+    const same = (words: CorrectedWord[]) => words.map((w) => w.text.toLowerCase()).join(" ");
+    if (first.words.length === 0 || results.some((r) => same(r.words) !== same(first.words))) return null;
+
+    // A typed ending is only repeated when it is true of every result.
+    const ending = query.form !== null && results.every((r) => r.form === query.form) ? query.form : null;
+    const endingWords = (ending?.split(" ") ?? []).map((w) => ({
+      text: w[0]!.toUpperCase() + w.slice(1),
+      corrected: false,
+    }));
+    const viaOldName = matches.filter((m) => m.reason.field === "oldName").length;
+    return {
+      words: [...first.words, ...endingWords],
+      oldName: viaOldName === 0 ? "none" : viaOldName === matches.length ? "all" : "some",
+    };
+  }
+
+  function findSpelled(text: string): NameSearch | SearchStatus {
     const typed = toQuery(text);
     if (typed.words.length === 0) return "no_searchable_text";
     if (typed.base.length < 2) return "too_general";
@@ -336,23 +425,39 @@ export function createSearch(companies: readonly Company[]) {
     for (const allowTypos of [false, true]) {
       const matches = findAll(typed, text, allowTypos);
       if (matches.length > 0) {
-        return { matches, searchedText: text, query: typed, state: null, status: null, ignored: [] };
+        return {
+          matches,
+          searchedText: text,
+          query: typed,
+          state: null,
+          status: null,
+          ignored: [],
+          shortened: [],
+        };
       }
       if (!hasExtras || trimmed.base.length < 2) continue;
       const looser = findAll(trimmed, extras.text, allowTypos);
       if (looser.length > 0) {
-        return { ...extras, matches: looser, searchedText: extras.text, query: trimmed };
+        return { ...extras, matches: looser, searchedText: extras.text, query: trimmed, shortened: [] };
       }
     }
     if (trimmed.base.length < 2) {
       if (!extras.state) {
         // Only a status or year was typed ("Active"), so there was no name to find.
         const hasOther = extras.status !== null || /\d/.test(text);
-        return hasOther ? { ...extras, matches: [], searchedText: text, query: typed } : "too_general";
+        return hasOther
+          ? { ...extras, matches: [], searchedText: text, query: typed, shortened: [] }
+          : "too_general";
       }
-      return { ...extras, matches: browse({ state: extras.state }), searchedText: "", query: trimmed };
+      return {
+        ...extras,
+        matches: browse({ state: extras.state }),
+        searchedText: "",
+        query: trimmed,
+        shortened: [],
+      };
     }
-    return { ...extras, matches: [], searchedText: extras.text, query: trimmed };
+    return { ...extras, matches: [], searchedText: extras.text, query: trimmed, shortened: [] };
   }
 
   /** Is this text the company's name today, its old name, or neither? */
@@ -456,6 +561,7 @@ export function createSearch(companies: readonly Company[]) {
       stateInText: null,
       numberCheck: null,
       stateCheck: null,
+      correctedTo: null,
       statusInText: null,
       ...extra,
     });
@@ -509,6 +615,7 @@ export function createSearch(companies: readonly Company[]) {
     return answer(ordered, {
       searchedText,
       ignoredWords: ignored,
+      correctedTo: findCorrection(found),
       statusInText: status === filters.status ? null : status,
       stateInText: state && {
         state,

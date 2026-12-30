@@ -22,16 +22,18 @@ export const startsOrMisspellsWord: WordTest = (typed, word, isLast) =>
 export type LegalGuess = "after_name" | "always";
 
 /**
- * True when every typed word pairs with its own word in the name, in any order.
+ * Pairs every typed word with its own word in the name, in any order. Gives the
+ * position in the name for each typed word, or null when one has no partner.
  * "Private" and "Limited" can pair, but cannot be the only words that do.
  */
-export function matchesAllWords(
+export function pairWords(
   typed: string[],
   name: string[],
   test: WordTest,
   legalGuess: LegalGuess = "always",
-): boolean {
-  if (typed.length === 0 || typed.length > name.length) return false;
+): number[] | null {
+  if (typed.length === 0 || typed.length > name.length) return null;
+  // Kept in typed order, which is also the order the pairs were made.
   const used = new Set<number>();
   // India is optional: "manthan logistics l" also fits Manthan Logistics India.
   const nameIsComplete = () =>
@@ -44,12 +46,12 @@ export function matchesAllWords(
       if (used.has(j) || !test(typed[i]!, word, i === typed.length - 1)) return false;
       used.add(j);
       const isLegal = LEGAL_WORDS.has(word);
-      const ok = pair(i + 1, foundRealWord || !isLegal, guessed || (isLegal && typed[i] !== word));
+      if (pair(i + 1, foundRealWord || !isLegal, guessed || (isLegal && typed[i] !== word))) return true;
       used.delete(j);
-      return ok;
+      return false;
     });
   };
-  return pair(0, false, false);
+  return pair(0, false, false) ? [...used] : null;
 }
 
 /**

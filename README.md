@@ -9,7 +9,7 @@ Many companies share a name: in this list of 600 made-up companies, 308 have exa
 - **Search** by current name, old name or company number, spelling mistakes included.
 - **Paste** a company number with or without the name around it. The page warns if the name and number belong to different companies.
 - **Filter** by state and status, or browse with a filter alone. The page says when a filter is hiding matches.
-- **Say how sure it is**, for example "5 companies have this exact name" or "No exact match, showing close spellings".
+- **Say how sure it is**, for example "5 companies have this exact name" or "Showing results for **Kaveriya** Trading" when it corrected the spelling.
 - **Suggest, without pretending.** If nothing matches but the main word fits, it lists "Closest names (not a match)".
 - **Show each company on its own page**, with a number to copy, a link to share, and similar companies with the differences highlighted.
 

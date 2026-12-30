@@ -1,6 +1,7 @@
+import { Fragment } from "react";
 import type { SearchResponse } from "../lib/api/search-response";
 import { countCompanies } from "../lib/format";
-import { leftOutNote, noticeFor } from "../lib/notice";
+import { CORRECTED_TITLE, leftOutNote, noticeFor, type Notice } from "../lib/notice";
 import type { State } from "../lib/companies/types";
 import type { ReasonType } from "../lib/search";
 import { buttonStyle } from "./button-style";
@@ -98,6 +99,22 @@ function ReadingNote({ data }: { data: SearchResponse }) {
   return notes.length > 0 && <p className="mt-4">{notes.join(" ")}</p>;
 }
 
+function NoticeTitle({ title, corrected }: Notice) {
+  if (!corrected) return <h2 className="text-lg font-semibold break-words">{title}</h2>;
+  return (
+    <h2 className="text-lg break-words">
+      {CORRECTED_TITLE} “
+      {corrected.map((word, i) => (
+        <Fragment key={i}>
+          {i > 0 && " "}
+          {word.corrected ? <strong className="font-bold">{word.text}</strong> : word.text}
+        </Fragment>
+      ))}
+      ”
+    </h2>
+  );
+}
+
 function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
   if (shown >= total) return null;
   return (
@@ -189,7 +206,7 @@ export function Results(props: ResultsProps) {
       <StateConflict data={data} onState={onState} />
       {notice ? (
         <div className={`rounded-lg px-4 py-3 md:px-5 ${notice.warning ? "bg-former" : "bg-notice"}`}>
-          <h2 className="text-lg font-semibold break-words">{notice.title}</h2>
+          <NoticeTitle {...notice} />
           {notice.detail && <p className="mt-0.5 break-words">{notice.detail}</p>}
         </div>
       ) : (

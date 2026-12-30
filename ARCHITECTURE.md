@@ -20,7 +20,7 @@ Someone types **"kaveria trading"** and picks **Karnataka**.
 4. **Match** ([search/index.ts](src/lib/search/index.ts)). Every company's number, name and old name is compared. Nothing contains "kaveria", so a second pass allows small spelling mistakes. "kaveria" is one letter from "kaveriya", so six companies match. If the text had included a state or a word like "The", [extra-words.ts](src/lib/search/extra-words.ts) would have tried again without it.
 5. **Rank.** Matches are sorted by reason, and each keeps its reason: here, `misspelling`.
 6. **Filter.** Karnataka leaves two companies. The other four are counted, not forgotten.
-7. **Page.** It shows "No exact match, showing close spellings", the two companies, and "Your filters are hiding 4 matches".
+7. **Page.** It shows "Showing results for **Kaveriya** Trading", because every match corrects to the same words, then the two companies, and "Your filters are hiding 4 matches".
 
 Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts) finds companies with similar names, and warns if the company's old name now belongs to someone else.
 
