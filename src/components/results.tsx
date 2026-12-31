@@ -70,7 +70,7 @@ function StateConflict({ data, onState }: Pick<ResultsProps, "data" | "onState">
   const typed = data.stateInText;
   if (!typed?.filterState) return null;
   return (
-    <div className="mb-4 rounded-lg bg-former px-4 py-3 md:px-5">
+    <div className="mb-4 rounded-md bg-former px-4 py-3 md:px-5">
       <h2 className="text-lg font-semibold">
         You typed {typed.state}, but the State filter is set to {typed.filterState}
       </h2>
@@ -94,12 +94,12 @@ function ReadingNote({ data }: { data: SearchResponse }) {
 function NoticeTitle({ title, corrected }: Notice) {
   if (!corrected) return <h2 className="text-lg font-semibold break-words">{title}</h2>;
   return (
-    <h2 className="text-lg break-words">
+    <h2 className="text-lg font-normal break-words">
       {CORRECTED_TITLE} “
       {corrected.map((word, i) => (
         <Fragment key={i}>
           {i > 0 && " "}
-          {word.corrected ? <strong className="font-bold">{word.text}</strong> : word.text}
+          {word.corrected ? <strong className="font-semibold">{word.text}</strong> : word.text}
         </Fragment>
       ))}
       ”
@@ -197,7 +197,7 @@ export function Results(props: ResultsProps) {
     <>
       <StateConflict data={data} onState={onState} />
       {notice ? (
-        <div className={`rounded-lg px-4 py-3 md:px-5 ${notice.warning ? "bg-former" : "bg-notice"}`}>
+        <div className={`rounded-md px-4 py-3 md:px-5 ${notice.warning ? "bg-former" : "bg-notice"}`}>
           <NoticeTitle {...notice} />
           {notice.detail && <p className="mt-0.5 break-words">{notice.detail}</p>}
         </div>
@@ -215,10 +215,11 @@ export function Results(props: ResultsProps) {
       )}
       <ReadingNote data={data} />
       <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
-      {groupMatches(data).map(({ title, type, companies }) => (
+      {groupMatches(data).map(({ title, type, companies }, i) => (
         <CompanyList
           key={title}
           title={title}
+          showColumns={i === 0}
           companies={
             countedInNotice(type, companies)
               ? companies.map((c) => ({ ...c, sameNameCount: undefined }))

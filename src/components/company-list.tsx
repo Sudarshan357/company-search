@@ -2,9 +2,12 @@ import Link from "next/link";
 import type { Company } from "../lib/companies/types";
 import { differences, type FactName } from "../lib/differences";
 import { countCompanies, formatCapital } from "../lib/format";
+import { CompanyNumber } from "./company-number";
 import { StatusLabel } from "./status-label";
 
-const COLUMNS = "md:grid md:grid-cols-[minmax(0,1fr)_8.5rem_6rem_10rem_7rem] md:gap-x-5";
+/** Name, status, state, year, number, capital. Below this width the facts sit under the name. */
+const COLUMNS =
+  "xl:grid xl:grid-cols-[minmax(0,1fr)_10.5rem_7rem_3rem_14.5rem_7rem] xl:items-baseline xl:gap-x-4";
 
 export interface ListedCompany {
   company: Company;
@@ -14,13 +17,25 @@ export interface ListedCompany {
   sameNameCount?: number;
 }
 
-function Fact({ label, differs, children }: { label: string; differs: boolean; children: React.ReactNode }) {
+interface FactProps {
+  label: string;
+  /** Shows the label in front of the value until the columns have headings. */
+  labelled?: boolean;
+  differs?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}
+
+function Fact({ label, labelled, differs, className = "", children }: FactProps) {
   return (
-    <div className="min-w-0">
-      <dt className="text-sm text-muted md:sr-only">{label}</dt>
-      <dd>
+    <div className={`min-w-0 ${className}`}>
+      {/* A label nobody can see must not end up in what they copy. */}
+      <dt className={labelled ? "inline text-muted xl:sr-only xl:select-none" : "sr-only select-none"}>
+        {label}
+      </dt>{" "}
+      <dd className="inline">
         {differs ? (
-          <mark className="-mx-1.5 inline-block rounded-sm bg-differs px-1.5 font-medium text-ink">
+          <mark className="-mx-1 inline-block rounded-sm bg-differs px-1 text-inherit">
             {children}
             <span className="sr-only"> (different)</span>
           </mark>
@@ -40,44 +55,51 @@ interface RowProps extends ListedCompany {
 function CompanyRow({ company, viaOldName, sameNameCount = 1, compareWith, Heading }: RowProps) {
   const differing = compareWith ? differences(compareWith, company) : new Set<FactName>();
   return (
-    <li className={`relative px-4 py-4 hover:bg-hover md:px-5 ${COLUMNS}`}>
+    <li className={`relative px-4 py-3.5 hover:bg-hover md:px-5 ${COLUMNS}`}>
       <div className="min-w-0">
-        <Heading className="text-lg leading-snug font-semibold text-balance">
-          {/* The link covers the whole row, so all of it can be tapped. */}
+        <Heading className="text-lg leading-6 font-semibold text-balance">
+          {/* The link covers the whole row, so all of it can be tapped, and shows focus on all of it. */}
           <Link
             href={`/company/${company.companyNumber}`}
             prefetch={false}
-            className="text-accent underline-offset-4 after:absolute after:inset-0 hover:underline"
+            className="text-accent underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
           >
             {company.name}
           </Link>
         </Heading>
         {company.oldName && (
-          <p className={viaOldName ? "mt-1" : "mt-0.5 text-muted"}>
-            <span className={viaOldName ? "rounded-sm bg-former box-decoration-clone px-1.5 py-0.5 font-medium" : ""}>
+          <p className={viaOldName ? "mt-1" : "text-muted"}>
+            <span className={viaOldName ? "rounded-sm bg-former box-decoration-clone px-1.5 py-0.5" : ""}>
               Formerly {company.oldName}
             </span>
           </p>
         )}
-        <p className="mt-1 font-mono text-[0.9375rem] break-all">
-          <span className="sr-only">Company number </span>
-          {company.companyNumber}
-        </p>
         {sameNameCount > 1 && (
-          <p className="mt-1 text-sm text-muted">{countCompanies(sameNameCount)} have this exact name</p>
+          <p className="text-muted">{countCompanies(sameNameCount)} have this exact name</p>
         )}
       </div>
-      <dl className="mt-3 grid grid-cols-[1.25fr_1fr] gap-x-3 gap-y-2.5 md:mt-0.5 md:contents">
+      <dl className="mt-1.5 grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-0.5 md:grid-cols-[11rem_9rem_minmax(0,1fr)] xl:contents">
+        <Fact label="Status" differs={differing.has("status")} className="col-span-2 md:col-span-1">
+          <StatusLabel status={company.status} />
+        </Fact>
         <Fact label="State" differs={differing.has("state")}>
           {company.state}
         </Fact>
-        <Fact label="Incorporated" differs={differing.has("year")}>
+        <Fact label="Registered" labelled differs={differing.has("year")}>
           <span className="tabular-nums">{company.incorporated.slice(0, 4)}</span>
         </Fact>
-        <Fact label="Status" differs={differing.has("status")}>
-          <StatusLabel status={company.status} />
+        <Fact label="Company number" className="col-span-2 xl:col-span-1">
+          {/* Lifted above the row's link for a mouse, so it can be selected and copied. */}
+          <span className="pointer-fine:relative pointer-fine:z-10 pointer-fine:cursor-text">
+            <CompanyNumber number={company.companyNumber} />
+          </span>
         </Fact>
-        <Fact label="Paid-up capital" differs={differing.has("capital")}>
+        <Fact
+          label="Paid-up capital"
+          labelled
+          differs={differing.has("capital")}
+          className="col-span-2 text-muted md:col-span-1"
+        >
           <span className="tabular-nums">{formatCapital(company.paidUpCapitalInr)}</span>
         </Fact>
       </dl>
@@ -93,19 +115,29 @@ interface CompanyListProps {
   /** For suggestions, so they never look like matches. */
   dashed?: boolean;
   headingLevel?: 2 | 3;
+  /** Column headings are only needed above the first of several lists. */
+  showColumns?: boolean;
 }
 
-export function CompanyList({ title, companies, compareWith, dashed, headingLevel = 2 }: CompanyListProps) {
+export function CompanyList({
+  title,
+  companies,
+  compareWith,
+  dashed,
+  headingLevel = 2,
+  showColumns = true,
+}: CompanyListProps) {
   const Title = headingLevel === 2 ? "h2" : "h3";
   return (
     <section className="mt-6">
-      <div className={`pb-2 text-sm text-muted md:px-5 ${COLUMNS}`}>
+      <div className={`pb-2 text-muted md:px-5 ${COLUMNS}`}>
         <Title className="font-semibold text-ink">{title}</Title>
-        {["State", "Incorporated", "Status", "Paid-up capital"].map((c) => (
-          <span key={c} aria-hidden className="hidden md:block">
-            {c}
-          </span>
-        ))}
+        {showColumns &&
+          ["Status", "State", "Year", "Company number", "Capital"].map((c) => (
+            <span key={c} aria-hidden className={`hidden xl:block ${c === "Status" ? "xl:pl-2" : ""}`}>
+              {c}
+            </span>
+          ))}
       </div>
       <ul
         className={`divide-y divide-line overflow-hidden rounded-lg border bg-sheet ${dashed ? "border-dashed border-edge" : "border-line"}`}

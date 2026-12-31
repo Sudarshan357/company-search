@@ -28,14 +28,15 @@ function Filter({
   const id = useId();
   return (
     <div className="min-w-0 flex-1 md:max-w-56">
-      <label htmlFor={id} className="text-sm font-medium">
+      {/* "All states" and "Kerala" already say what this is to anyone who can see it. */}
+      <label htmlFor={id} className="sr-only">
         {label}
       </label>
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`mt-1 h-12 w-full rounded-md border px-3 text-base text-ink ${value ? "border-accent bg-former font-medium" : "border-edge bg-sheet"}`}
+        className={`h-12 w-full rounded-md border px-3 ${value ? "border-2 border-accent bg-notice font-semibold" : "border-edge bg-sheet"}`}
       >
         <option value="">{all}</option>
         {options.map((o) => (
@@ -91,27 +92,32 @@ export function SearchPage() {
 
   return (
     <main>
-      <div className="on-band bg-band text-white">
-        <div className="mx-auto w-full max-w-5xl px-4 pt-5 pb-7 md:px-8 md:pt-10 md:pb-12">
-          <h1 className="text-3xl leading-tight font-bold tracking-tight text-balance md:text-4xl">
+      <div className="border-b border-line bg-sheet">
+        <div className="mx-auto w-full max-w-[79rem] px-4 pt-4 pb-4 md:px-8 md:pt-6 md:pb-6">
+          <h1 className="text-[1.75rem] leading-tight font-semibold md:text-[2rem]">
             Find the right company
           </h1>
-          <p className="mt-2 max-w-prose text-band-text">
-            Different companies can share a name. Search, then check the details before you pick.
-          </p>
 
           <form
             role="search"
-            className="mt-6"
+            className="mt-2"
             onSubmit={(e) => {
               e.preventDefault();
               input.current?.blur(); // puts the phone keyboard away
             }}
           >
-            <label htmlFor="q" className="text-sm font-medium">
+            <label htmlFor="q" className="text-muted">
               Company name, old name or company number
             </label>
-            <div className="relative mt-1">
+            <div className="relative mt-1.5">
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-6 -translate-y-1/2 fill-none stroke-accent stroke-[2.5]"
+              >
+                <circle cx="10" cy="10" r="6.5" />
+                <path d="m15 15 6 6" strokeLinecap="round" />
+              </svg>
               <input
                 ref={input}
                 id="q"
@@ -123,7 +129,7 @@ export function SearchPage() {
                 spellCheck={false}
                 value={text}
                 onChange={(e) => searchFor(e.target.value)}
-                className="h-16 w-full rounded-lg bg-sheet pr-20 pl-4 text-lg text-ink"
+                className="h-16 w-full rounded-md border-2 border-accent bg-sheet pr-18 pl-12 text-lg md:pr-20 md:pl-13 md:text-xl"
               />
               {text && (
                 <button
@@ -132,7 +138,7 @@ export function SearchPage() {
                     searchFor("");
                     input.current?.focus();
                   }}
-                  className="absolute inset-y-1.5 right-1.5 min-w-14 rounded-md px-3 font-medium text-accent hover:bg-tint"
+                  className="absolute inset-y-2 right-1.5 min-w-14 rounded-sm px-2.5 font-semibold text-accent hover:bg-notice"
                 >
                   Clear
                 </button>
@@ -169,7 +175,7 @@ export function SearchPage() {
       </p>
 
       <div
-        className="mx-auto w-full max-w-5xl px-4 pt-7 pb-14 md:px-8 md:pt-9"
+        className="mx-auto w-full max-w-[79rem] px-4 pt-4 pb-12 md:px-8 md:pt-6"
         aria-busy={phase === "loading"}
       >
         {phase === "idle" && <HomeStart onSearch={searchFor} />}

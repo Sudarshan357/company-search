@@ -8,6 +8,9 @@ const EXAMPLES = [
 export function HomeStart({ onSearch }: { onSearch: (text: string) => void }) {
   return (
     <>
+      <p className="mb-6 max-w-prose">
+        Different companies can share a name. Search, then check the details before you pick.
+      </p>
       <h2 className="font-semibold">Try an example</h2>
       <ul className="mt-3 grid gap-3 sm:grid-cols-3">
         {EXAMPLES.map(([example, what]) => (
