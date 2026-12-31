@@ -3,7 +3,7 @@ import { isCloseSpelling } from "./distance";
 import { LEGAL_WORDS, parseName } from "./normalize";
 
 /** Words people add around a name. None is used in a name in the list. */
-const FILLER = new Set(["the", "messrs", "ms", "co", "company", "and"]);
+const FILLER = new Set(["the", "messrs", "ms", "co", "company", "companies", "and"]);
 
 const STATES = (Object.keys(STATE_CODES) as State[]).map((state) => ({
   state,
@@ -21,14 +21,17 @@ const STATUS_WORDS = new Map<string, Status>([
 
 const plain = (words: string[]) => words.join("").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-function readState(words: string[], isLast: boolean): State | null {
+type Place = "start" | "middle" | "end";
+
+function readState(words: string[], place: Place): State | null {
   const typed = plain(words);
   const match = STATES.find(
     (s) =>
       typed === s.plain ||
       isCloseSpelling(typed, s.plain) ||
-      // Codes and half-typed states only count at the very end.
-      (isLast && (typed === s.code || (typed.length >= 3 && s.plain.startsWith(typed)))),
+      // In the middle, a code could be anything. Only the last word can be half typed.
+      (place !== "middle" && typed === s.code) ||
+      (place === "end" && typed.length >= 3 && s.plain.startsWith(typed)),
   );
   return match?.state ?? null;
 }
@@ -40,7 +43,7 @@ function readState(words: string[], isLast: boolean): State | null {
 export function findStateNames(text: string): State[] {
   const words = text.split(/[^a-z]+/i).filter(Boolean);
   const found = words.flatMap((_, i) =>
-    [1, 2].flatMap((size) => (i + size <= words.length ? (readState(words.slice(i, i + size), false) ?? []) : [])),
+    [1, 2].flatMap((size) => (i + size <= words.length ? (readState(words.slice(i, i + size), "middle") ?? []) : [])),
   );
   return [...new Set(found)];
 }
@@ -50,6 +53,8 @@ export interface WithoutExtras {
   text: string;
   state: State | null;
   status: Status | null;
+  /** A year after the name, unless it looks like part of a company number. */
+  year: string | null;
   /** Everything left out except the state, as typed and in order. */
   ignored: string[];
 }
@@ -59,8 +64,12 @@ interface Word {
   index: number;
 }
 
-/** "Find Manthan Logistics, Telangana, Active" -> "Manthan Logistics" + Telangana + Active */
-export function removeExtraWords(text: string): WithoutExtras {
+/**
+ * "Find Manthan Logistics, Telangana, Active" -> "Manthan Logistics" + Telangana + Active.
+ * A state at the start of a longer text may be part of a name, so it is only taken as a
+ * state when `stateFirst` is set.
+ */
+export function removeExtraWords(text: string, stateFirst = false): WithoutExtras {
   const words: Word[] = text
     .split(/[\s,;()]+/)
     .filter((w) => /[a-z0-9]/i.test(w))
@@ -74,31 +83,48 @@ export function removeExtraWords(text: string): WithoutExtras {
   const plainAt = (at: number, size: number) =>
     at >= 0 && at + size <= words.length ? plain(words.slice(at, at + size).map((w) => w.text)) : "";
 
+  /** "U20269 DL 1985" and "PTC 1985" are pieces of a company number, not years. */
+  const isInNumber = (at: number) => {
+    const before = STATES.some((s) => s.code === plainAt(at - 1, 1)) ? at - 2 : at - 1;
+    return /\d|^p[tl]c$/.test(plainAt(before, 1));
+  };
+
   let status: Status | null = null;
+  let lastYear: Word | null = null;
   for (let i = 0; i < words.length; ) {
     const size = [2, 1].find((n) => STATUS_WORDS.has(plainAt(i, n)));
     if (size) {
       status ??= STATUS_WORDS.get(plainAt(i, size))!;
       leaveOut(i, size);
-    } else if (/^(19|20)\d\d$/.test(plainAt(i, 1))) leaveOut(i, 1);
-    else i++;
+    } else if (/^(19|20)\d\d$/.test(plainAt(i, 1))) {
+      lastYear = isInNumber(i) ? null : words[i]!;
+      leaveOut(i, 1);
+    } else i++;
   }
   if (plainAt(0, 1) === "find") leaveOut(0, 1);
   if (plainAt(words.length - 2, 2) === "companydetails") leaveOut(words.length - 2, 2);
 
   let state: State | null = null;
-  for (let i = 0; i < words.length && !state; i++) {
+  for (let i = 0; i < (stateFirst ? 1 : words.length) && !state; i++) {
     for (const size of [2, 1]) {
-      // A state first in a longer text ("Delhi Foods") is more likely part of a name.
-      if (i + size > words.length || (i === 0 && size !== words.length)) continue;
+      if (i + size > words.length || (i === 0 && size !== words.length && !stateFirst)) continue;
       const group = words.slice(i, i + size).map((w) => w.text);
-      state = readState(group, i + size === words.length);
+      // Not "in Karnataka" as a misspelt "Karnataka": "in" is dealt with below.
+      if (size === 2 && plainAt(i, 1) === "in") continue;
+      state = readState(group, i + size === words.length ? "end" : i === 0 ? "start" : "middle");
       if (state) {
-        words.splice(i, size);
+        // "Foods in Delhi". Anywhere else, "in" may be the start of India.
+        const hasIn = plainAt(i - 1, 1) === "in";
+        words.splice(hasIn ? i - 1 : i, hasIn ? size + 1 : size);
         break;
       }
     }
   }
+  // "Yashodeep Agro in 1985", once nothing but extra words comes after the name.
+  const yearWord = lastYear && words.every((w) => w.index < lastYear.index) ? lastYear : null;
+  const last = words.length - 1;
+  if (yearWord && plainAt(last, 1) === "in" && words[last]!.index === yearWord.index - 1) words.pop();
+
   for (let i = 0; i < words.length; ) {
     if (FILLER.has(plainAt(i, 1))) leaveOut(i, 1);
     else i++;
@@ -112,6 +138,7 @@ export function removeExtraWords(text: string): WithoutExtras {
     text: words.map((w) => w.text).join(" "),
     state,
     status,
+    year: yearWord && plain([yearWord.text]),
     ignored: ignored.sort((a, b) => a.index - b.index).map((w) => w.text),
   };
 }

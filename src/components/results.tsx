@@ -1,11 +1,12 @@
 import { Fragment } from "react";
 import type { SearchResponse } from "../lib/api/search-response";
 import { countCompanies } from "../lib/format";
-import { CORRECTED_TITLE, leftOutNote, noticeFor, type Notice } from "../lib/notice";
-import type { State } from "../lib/companies/types";
+import { CORRECTED_TITLE, noticeFor, readingNote, type Notice } from "../lib/notice";
+import type { Company, State } from "../lib/companies/types";
 import type { ReasonType } from "../lib/search";
 import { buttonStyle } from "./button-style";
 import { CompanyList, type ListedCompany } from "./company-list";
+import { Message } from "./message";
 
 const GROUP_TITLES: Record<ReasonType, string> = {
   exact_number: "Exact company number",
@@ -31,14 +32,18 @@ interface Group {
 }
 
 /** Matches arrive ranked, so each group is already one unbroken run. */
-function groupMatches({ matches, stateInText, numberCheck }: SearchResponse): Group[] {
-  // With a typed state, its companies come first and get their own headings.
+function groupMatches({ matches, stateInText, yearInText, numberCheck }: SearchResponse): Group[] {
+  // With a typed state or year, its companies come first and get their own headings.
   const typedState = stateInText?.state;
   const isMixed = new Set(matches.map((m) => m.company.state === typedState)).size > 1;
+  const typedYear = yearInText?.year;
+  const isInYear = (c: Company) => c.incorporated.slice(0, 4) === typedYear;
+  const isYearMixed = new Set(matches.map((m) => isInYear(m.company))).size > 1;
   const groups = new Map<string, Group>();
   for (const { company, reason, sameNameCount } of matches) {
     const place = !isMixed ? "" : company.state === typedState ? `, in ${typedState}` : ", in other states";
-    const title = GROUP_TITLES[reason.type] + place;
+    const year = !isYearMixed ? "" : isInYear(company) ? `, registered in ${typedYear}` : ", other years";
+    const title = GROUP_TITLES[reason.type] + place + year;
     const group = groups.get(title) ?? { title, type: reason.type, companies: [] };
     const viaOldName = reason.field === "oldName" || numberCheck?.problem === "old_name";
     group.companies.push({ company, sameNameCount, viaOldName });
@@ -66,7 +71,7 @@ function StateConflict({ data, onState }: Pick<ResultsProps, "data" | "onState">
   const typed = data.stateInText;
   if (!typed?.filterState) return null;
   return (
-    <div className="mb-4 rounded-lg bg-former px-4 py-3 md:px-5">
+    <div className="mb-4 rounded-md bg-former px-4 py-3 md:px-5">
       <h2 className="text-lg font-semibold">
         You typed {typed.state}, but the State filter is set to {typed.filterState}
       </h2>
@@ -83,31 +88,19 @@ function StateConflict({ data, onState }: Pick<ResultsProps, "data" | "onState">
 
 /** Says how the text was read, whenever part of it was not used as a name. */
 function ReadingNote({ data }: { data: SearchResponse }) {
-  const { stateInText: typed, total, hiddenByFilters } = data;
-  const others = total + hiddenByFilters - (typed?.inState ?? 0);
-  const notes: string[] = [];
-  const leftOut = leftOutNote(data);
-  if (leftOut) notes.push(leftOut);
-  if (typed && !typed.filterState) {
-    if (typed.inState === 0) notes.push(`You typed ${typed.state}, but none of these is there.`);
-    else if (others > 0) {
-      notes.push(
-        `You typed ${typed.state}, so companies there come first. Other states are listed below them.`,
-      );
-    }
-  }
-  return notes.length > 0 && <p className="mt-4">{notes.join(" ")}</p>;
+  const note = readingNote(data);
+  return note && <p className="mt-4">{note}</p>;
 }
 
 function NoticeTitle({ title, corrected }: Notice) {
   if (!corrected) return <h2 className="text-lg font-semibold break-words">{title}</h2>;
   return (
-    <h2 className="text-lg break-words">
+    <h2 className="text-lg font-normal break-words">
       {CORRECTED_TITLE} “
       {corrected.map((word, i) => (
         <Fragment key={i}>
           {i > 0 && " "}
-          {word.corrected ? <strong className="font-bold">{word.text}</strong> : word.text}
+          {word.corrected ? <strong className="font-semibold">{word.text}</strong> : word.text}
         </Fragment>
       ))}
       ”
@@ -137,11 +130,12 @@ function NoMatch({ data, limit, onClear, onLimit }: ResultsProps) {
   const unknown = data.unknownWords.map((w) => `“${w}”`).join(", ");
   return (
     <>
-      <h2 className="text-xl font-semibold break-words">No company matches “{data.query}”</h2>
-      {unknown && !data.numberCheck && (
-        <p className="mt-1 break-words">No name in the list contains {unknown}.</p>
-      )}
-      <HiddenNote count={data.hiddenByFilters} noun="close name" onClear={onClear} />
+      <Message title={`No company matches “${data.query}”`}>
+        {unknown && !data.numberCheck && (
+          <p className="mt-1 break-words">No name in the list contains {unknown}.</p>
+        )}
+        <HiddenNote count={data.hiddenByFilters} noun="close name" onClear={onClear} />
+      </Message>
       {closest.length > 0 && (
         <>
           <CompanyList dashed title="Closest names (not a match)" companies={closest} />
@@ -181,15 +175,16 @@ export function Results(props: ResultsProps) {
     case "no_match":
       return <NoMatch {...props} />;
     case "no_searchable_text":
-      return <p className="text-lg">Type a name in English letters, or a company number.</p>;
+      return <Message title="Type a name in English letters, or a company number." />;
     case "too_general":
-      return <p className="text-lg">That’s too short or too common to search. Add the company’s own name.</p>;
+      return <Message title="That’s too short or too common to search. Add the company’s own name." />;
     case "filtered_out":
       return (
         <>
           <StateConflict data={data} onState={onState} />
-          <h2 className="text-xl font-semibold">Nothing matches with these filters</h2>
-          <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
+          <Message title="Nothing matches with these filters">
+            <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
+          </Message>
         </>
       );
   }
@@ -205,7 +200,7 @@ export function Results(props: ResultsProps) {
     <>
       <StateConflict data={data} onState={onState} />
       {notice ? (
-        <div className={`rounded-lg px-4 py-3 md:px-5 ${notice.warning ? "bg-former" : "bg-notice"}`}>
+        <div className={`rounded-md px-4 py-3 md:px-5 ${notice.warning ? "bg-former" : "bg-notice"}`}>
           <NoticeTitle {...notice} />
           {notice.detail && <p className="mt-0.5 break-words">{notice.detail}</p>}
         </div>
@@ -223,10 +218,11 @@ export function Results(props: ResultsProps) {
       )}
       <ReadingNote data={data} />
       <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
-      {groupMatches(data).map(({ title, type, companies }) => (
+      {groupMatches(data).map(({ title, type, companies }, i) => (
         <CompanyList
           key={title}
           title={title}
+          showColumns={i === 0}
           companies={
             countedInNotice(type, companies)
               ? companies.map((c) => ({ ...c, sameNameCount: undefined }))

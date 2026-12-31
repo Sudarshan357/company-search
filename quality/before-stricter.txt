@@ -1,0 +1,79 @@
+
+HAND-WRITTEN (17 of at least 40)
+type              right one first     right one in top 5  wrong one shown
+exact name        -                   -                   -
+old name          -                   -                   -
+company number    -                   -                   -
+typo              8/8 100.0%          8/8 100.0%          0/8 0.0%
+extra words       1/2 50.0%           2/2 100.0%          0/2 0.0%
+state words       1/5 20.0%           2/5 40.0%           1/5 20.0%
+identical names   1/1 100.0%          1/1 100.0%          0/1 0.0%
+no-match          1/1 100.0%          1/1 100.0%          0/1 0.0%
+all               12/17 70.5%         14/17 82.3%         1/17 5.8%
+
+GENERATED (2244)
+type              right one first     right one in top 5  wrong one shown
+exact name        200/200 100.0%      200/200 100.0%      0/200 0.0%
+old name          23/23 100.0%        23/23 100.0%        0/23 0.0%
+company number    400/400 100.0%      400/400 100.0%      0/400 0.0%
+typo              400/400 100.0%      400/400 100.0%      0/400 0.0%
+extra words       500/500 100.0%      500/500 100.0%      0/500 0.0%
+state words       386/400 96.5%       386/400 96.5%       14/400 3.5%
+identical names   257/257 100.0%      257/257 100.0%      0/257 0.0%
+no-match          64/64 100.0%        64/64 100.0%        0/64 0.0%
+all               2230/2244 99.3%     2230/2244 99.3%     14/2244 0.6%
+
+"Right" needs every right company on the first page, so identical names count only when all are shown.
+For no-match, "right" means nothing was shown.
+
+FAILURES (44 of 2261)
+
+high | hand-written | 2 of 13 failed
+  Foods in Delhi  ->  1 of 1 right companies not on the first page; 13 wrong, such as Indrayani Foods Private Limited
+  textile companies in Kerala  ->  nothing found
+
+high | * in STATE | 39 of 100 failed
+  Chandika Textiles in Uttar Pradesh  ->  1 of 1 right companies not on the first page; 2 wrong, such as Chandika Textiles India Private Limited
+  Rangoliya Healthcare in Tamil Nadu  ->  1 of 1 right companies not on the first page; 1 wrong, such as Rangoliya Healthcare India Private Limited
+  Sahyadriya Trading in Uttar Pradesh  ->  1 of 1 right companies not on the first page; 1 wrong, such as Sahyadriya Trading India Private Limited
+  Bluepeak Electricals in Delhi  ->  called a spelling correction
+  Parvatiya Agro in West Bengal  ->  1 of 1 right companies not on the first page; 1 wrong, such as Parvatiya Agro India Private Limited
+  Manthan Infra in Tamil Nadu  ->  called a spelling correction
+  Zephyrus Electricals in Tamil Nadu  ->  1 of 1 right companies not on the first page; 1 wrong, such as Zephyrus Electricals India Limited
+  Devgiri Chemicals in Tamil Nadu  ->  called a spelling correction
+  Lotusfield Textiles in Delhi  ->  1 of 1 right companies not on the first page; 2 wrong, such as Lotusfield Textiles India Private Limited
+  Harbourly Healthcare India in Uttar Pradesh  ->  called a spelling correction
+  Everline Logistics in Uttar Pradesh  ->  called a spelling correction
+  Parvatiya Healthcare in Delhi  ->  1 of 1 right companies not on the first page; 1 wrong, such as Parvatiya Healthcare India Limited
+  Indrayani Agro in Tamil Nadu  ->  1 of 1 right companies not on the first page; 2 wrong, such as Indrayani Agro India Private Limited
+  Aarohan Logistics in Uttar Pradesh  ->  1 of 1 right companies not on the first page; 1 wrong, such as Aarohan Logistics India Private Limited
+  Jaldhara Healthcare in Uttar Pradesh  ->  called a spelling correction
+  Everline Electricals India in West Bengal  ->  called a spelling correction
+  Lotusfield Chemicals India in Delhi  ->  called a spelling correction
+  Chandika Packaging India in West Bengal  ->  called a spelling correction
+  Orchidale Infra India in Uttar Pradesh  ->  called a spelling correction
+  Falconry Trading in Tamil Nadu  ->  1 of 1 right companies not on the first page; 1 wrong, such as Falconry Trading India Private Limited
+  Quillon Packaging India in Delhi  ->  called a spelling correction
+  Bluepeak Infra India in Tamil Nadu  ->  called a spelling correction
+  Vasundhra Software in West Bengal  ->  called a spelling correction
+  Quillon Trading in Tamil Nadu  ->  called a spelling correction
+  Nilgirica Textiles in Delhi  ->  called a spelling correction
+  Aarohan Logistics India in Tamil Nadu  ->  called a spelling correction
+  Udayan Logistics in Uttar Pradesh  ->  called a spelling correction
+  Tarangini Logistics India in West Bengal  ->  called a spelling correction
+  Westbrooke Healthcare in Uttar Pradesh  ->  called a spelling correction
+  Quillon Steels in Tamil Nadu  ->  1 of 1 right companies not on the first page; 3 wrong, such as Quillon Steels India Private Limited
+  Kaveriya Steels in Uttar Pradesh  ->  called a spelling correction
+  Udayan Agro India in Delhi  ->  called a spelling correction
+  Zephyrus Textiles in Delhi  ->  called a spelling correction
+  Parvatiya Healthcare India in Tamil Nadu  ->  called a spelling correction
+  Falconry Packaging India in Delhi  ->  called a spelling correction
+  Girnar Textiles in Delhi  ->  1 of 1 right companies not on the first page; 1 wrong, such as Girnar Textiles India Private Limited
+  Harbourly Textiles in Uttar Pradesh  ->  1 of 1 right companies not on the first page; 2 wrong, such as Harbourly Textiles India Limited
+  Yashodeep Foods in West Bengal  ->  1 of 1 right companies not on the first page; 2 wrong, such as Yashodeep Foods India Private Limited
+  Westbrooke Infra India in Uttar Pradesh  ->  called a spelling correction
+
+medium | hand-written | 3 of 4 failed
+  Manthan Logistics, Telangana branch  ->  nothing found
+  Yashodeep Agro Delhi 2015  ->  first right company is number 2
+  Yashodeep Agro 1985  ->  first right company is number 2

@@ -37,9 +37,41 @@ Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts)
 
 Tests cover the CSV checks, the search rules, the API, the notices and the similar-name logic. Some run over all 600 companies: each must be found by its number, by its full name and by its old name.
 
+## How far this design goes
+
+Every search checks every company, so the work grows with the list. `npm run scale` measures it with made-up companies, in the same proportions as the real list. They are written to a temporary folder and deleted, so they never reach the repo or the live site.
+
+| Companies | Load | Memory for the data | Whole process | Median search | p95 search | Slowest |
+|---|---|---|---|---|---|---|
+| 600 | 35 ms | 0.7 MB | 59 MB | 1.0 ms | 20 ms | 29 ms |
+| 5,000 | 163 ms | 4.5 MB | 67 MB | 5.3 ms | 135 ms | 247 ms |
+| 10,000 | 254 ms | 8.8 MB | 79 MB | 10 ms | 285 ms | 380 ms |
+| 20,000 | 503 ms | 17 MB | 104 MB | 21 ms | 557 ms | 850 ms |
+| 100,000 | 2,501 ms | 86 MB | 233 MB | 88 ms | **2,501 ms** | 2,994 ms |
+
+Measured on 31 December 2026 on a laptop (Ryzen 5 6600H, Node 24), with 220 searches per size: 20 each of 11 kinds. This is the search alone, without the network. Load is reading the JSON and preparing the search. The live server will differ.
+
+**It gets too slow at about 7,000 companies,** where p95 passes 200 ms. At about 40,000 it passes a second. The median hides this, because only two kinds of search are slow:
+
+| At 100,000 companies | Median |
+|---|---|
+| Company number | 17 ms |
+| Full name | 84 ms |
+| Name with "in" and a state | 260 ms |
+| Misspelt name | 1,600 ms |
+| Name that is not in the list | 2,501 ms |
+
+Both go through the second, spelling pass, which compares the typed words with every word of every name. Node handles one search at a time, so one slow search also holds up everyone else on that server.
+
+**What I would change, in order.** None of this is built.
+
+1. **Compare each different word once.** The 100,000 companies have 474,485 words in their names, but only 4,207 different ones. Find which of those are close to the typed word, then look up the companies that use them. This removes the main cost and keeps the rules and the ranking.
+2. **Look up exact names and company numbers directly** instead of scanning for them.
+3. **Load time** becomes the next limit: 2.5 seconds at 100,000 is a long wait for the first visitor after a server starts. That is the point to move the data out of memory, as below.
+
 ## What would change for FileSure's full register
 
-Checking every row on every search is fine for 600 companies, but the work grows with the list. For the full register:
+For the full register, holding everything in memory stops making sense:
 
 - **Storage and search:** a database holds the records, and a search index (OpenSearch, or PostgreSQL with trigram matching) finds perhaps 200 candidates. The ranking rules here then order those, so results stay explainable.
 - **Counts:** "5 companies have this exact name" must come from an indexed query on the cleaned name, not from the candidates, or it could be wrong.

@@ -1,0 +1,54 @@
+
+HAND-WRITTEN (17 of at least 40)
+type              right one first     right one in top 5  wrong one shown
+exact name        -                   -                   -
+old name          -                   -                   -
+company number    -                   -                   -
+typo              8/8 100.0%          8/8 100.0%          0/8 0.0%
+extra words       1/2 50.0%           2/2 100.0%          0/2 0.0%
+state words       1/5 20.0%           2/5 40.0%           0/5 0.0%
+identical names   1/1 100.0%          1/1 100.0%          0/1 0.0%
+no-match          1/1 100.0%          1/1 100.0%          0/1 0.0%
+all               12/17 70.5%         14/17 82.3%         0/17 0.0%
+
+GENERATED (2244)
+type              right one first     right one in top 5  wrong one shown
+exact name        200/200 100.0%      200/200 100.0%      0/200 0.0%
+old name          23/23 100.0%        23/23 100.0%        0/23 0.0%
+company number    400/400 100.0%      400/400 100.0%      0/400 0.0%
+typo              400/400 100.0%      400/400 100.0%      0/400 0.0%
+extra words       500/500 100.0%      500/500 100.0%      0/500 0.0%
+state words       386/400 96.5%       386/400 96.5%       0/400 0.0%
+identical names   257/257 100.0%      257/257 100.0%      0/257 0.0%
+no-match          64/64 100.0%        64/64 100.0%        0/64 0.0%
+all               2230/2244 99.3%     2230/2244 99.3%     0/2244 0.0%
+
+"Right" needs every right company on the first page, so identical names count only when all are shown.
+For no-match, "right" means nothing was shown.
+
+FAILURES (19 of 2261)
+
+high | hand-written | 2 of 13 failed
+  Foods in Delhi  ->  1 of 1 right companies not on the first page
+  textile companies in Kerala  ->  nothing found
+
+high | * in STATE | 14 of 100 failed
+  Chandika Textiles in Uttar Pradesh  ->  1 of 1 right companies not on the first page
+  Rangoliya Healthcare in Tamil Nadu  ->  1 of 1 right companies not on the first page
+  Sahyadriya Trading in Uttar Pradesh  ->  1 of 1 right companies not on the first page
+  Parvatiya Agro in West Bengal  ->  1 of 1 right companies not on the first page
+  Zephyrus Electricals in Tamil Nadu  ->  1 of 1 right companies not on the first page
+  Lotusfield Textiles in Delhi  ->  1 of 1 right companies not on the first page
+  Parvatiya Healthcare in Delhi  ->  1 of 1 right companies not on the first page
+  Indrayani Agro in Tamil Nadu  ->  1 of 1 right companies not on the first page
+  Aarohan Logistics in Uttar Pradesh  ->  1 of 1 right companies not on the first page
+  Falconry Trading in Tamil Nadu  ->  1 of 1 right companies not on the first page
+  Quillon Steels in Tamil Nadu  ->  1 of 1 right companies not on the first page
+  Girnar Textiles in Delhi  ->  1 of 1 right companies not on the first page
+  Harbourly Textiles in Uttar Pradesh  ->  1 of 1 right companies not on the first page
+  Yashodeep Foods in West Bengal  ->  1 of 1 right companies not on the first page
+
+medium | hand-written | 3 of 4 failed
+  Manthan Logistics, Telangana branch  ->  nothing found
+  Yashodeep Agro Delhi 2015  ->  first right company is number 2
+  Yashodeep Agro 1985  ->  first right company is number 2
