@@ -6,6 +6,7 @@ import { CompanyList } from "../../../components/company-list";
 import { CompanyNumber } from "../../../components/company-number";
 import { CopyButton } from "../../../components/copy-button";
 import { pageWidth, titleStyle } from "../../../components/page-top";
+import { SaveButton } from "../../../components/save-button";
 import { StatusLabel } from "../../../components/status-label";
 import { getAllCompanies, getCompany, getRelated } from "../../../lib/companies/service";
 import type { Company, Status } from "../../../lib/companies/types";
@@ -104,6 +105,7 @@ export default async function CompanyPage({ params }: Props) {
           </p>
           <CopyButton what="number" text={company.companyNumber} />
           <CopyButton what="link" />
+          <SaveButton number={company.companyNumber} name={company.name} />
         </div>
 
         {sameNameCount > 1 && (

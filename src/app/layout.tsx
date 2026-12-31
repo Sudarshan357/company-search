@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DarkModeButton } from "../components/dark-mode-button";
 import { ANNOUNCER_ID } from "../lib/announce";
 import { SearchHelp, SearchHelpButton } from "../components/search-help";
+import { SavedLink } from "../components/saved-link";
 import { SavedTheme } from "../components/saved-theme";
 import { pageWidth } from "../components/page-top";
 import { display, mono, sans } from "./fonts";
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               >
                 Browse all
               </Link>
+              <SavedLink />
               <DarkModeButton />
             </div>
           </div>
