@@ -2,73 +2,56 @@
 
 Find an Indian company by name, old name or company number, and be sure it is the right one.
 
-Many companies share a name: in this list of 600 made-up companies, 308 have exactly the same name as at least one other. Some old names now belong to a different company. So the page never quietly picks one. It shows every match, says why each one matched, and puts the details that tell them apart side by side.
+**Live:** https://company-search-ten-zeta.vercel.app
+
+Built for FileSure's take-home project ([the brief](PS.md)). The 600 companies in `companies.csv` are made up, and 308 of them share their exact name with at least one other. So the page never quietly picks one: it shows every match, says why it matched, and puts the details that tell them apart side by side.
 
 ## What it does
 
-- **Search** by current name, old name or company number, spelling mistakes included.
-- **Paste** a company number with or without the name around it. The page warns if the name and number belong to different companies.
-- **Filter** by state and status, or browse with a filter alone. The page says when a filter is hiding matches.
-- **List by letter:** typing one letter lists every company that starts with it.
-- **Say how sure it is**, for example "5 companies have this exact name" or "Showing results for **Kaveriya** Trading" when it corrected the spelling.
-- **Suggest, without pretending.** If nothing matches but the main word fits, it lists "Closest names (not a match)".
-- **Show each company on its own page**, with a number to copy, a link to share, and similar companies with the differences highlighted.
+- **Search** by name, old name or company number. Spelling mistakes, missing spaces and pasted text are fine.
+- **Narrow down** with a state or year typed after the name, or with the filters. The page says when a filter hides matches.
+- **Say how sure it is:** "5 companies have this exact name", or "Showing results for **Kaveriya** Trading" when it corrected the spelling.
+- **Compare** on each company's page: similar companies are listed with the differences highlighted.
 
-Some searches to try:
-
-| Search | What it shows |
+| Try | What it shows |
 |---|---|
 | `Vasundhra Chemicals` | Five companies with one name |
-| `Udayan Healthcare Limited` | Current names first, then a company that used to have the name |
+| `Udayan Healthcare Limited` | Companies with this name today, then one that used to have it |
 | `kaveria trading` | A spelling mistake |
-| `Everline Foods` | A match on an old name |
+| `Yashodeep Agro 1985` | A year that puts the right company first |
 | `CIN: U16488TG1997PTC100685` | A pasted company number |
-| `Manthan Logistics Telangana` | A state typed with the name |
-| `Delhi Foods` | A state typed first |
-| `Yashodeep Agro 1985` | A year typed after the name |
-| `Kaveriya Traders` | No match, with suggestions |
-| `Zomato` | No match, and nothing to suggest |
+| `Kaveriya Traders` | No match, with the closest names marked as not a match |
 
-## Run it
+## Run and test it
 
-You need Node.js 24.
+You need Node.js 24. There are no accounts, keys or databases to set up.
 
 ```bash
 npm install
-npm run dev
+npm test         # checks the CSV, then runs all tests
+npm run build    # makes the production build
+npm start        # http://localhost:3000
 ```
 
-Then open http://localhost:3000.
+For development, use `npm run dev`. `npm run quality` measures how often the right company comes first, and `npm run scale` measures speed with up to 100,000 companies (a few minutes).
 
-| Command | What it does |
-|---|---|
-| `npm test` | Checks the CSV, then runs all tests |
-| `npm run typecheck` | Checks the types |
-| `npm run quality` | Measures how often a search shows the right company, and lists every failure |
-| `npm run scale` | Measures speed and memory with up to 100,000 made-up companies (about 3 minutes) |
-| `npm run build` | Checks the CSV and makes the production build |
-| `npm start` | Serves the production build |
-
-There are no environment variables, accounts or databases to set up.
-
-To change the data, edit `companies.csv` and rebuild. If a row is invalid, the build stops and gives the line number.
+To change the data, edit `companies.csv` and build again. A bad row stops the build and gives its line number.
 
 ## Main decisions
 
-- **Ranking follows fixed rules, not a score.** The order is exact number, exact name, same name with another legal form, exact old name, partial match, close spelling. Anyone can explain why one result is above another.
-- **"Pvt Ltd" equals "Private Limited", but "Limited" does not.** They are different kinds of company.
-- **Spelling is forgiven only when nothing matches as typed,** and by one or two letters per word at most. Every word typed must fit. Words typed without a space ("vasundraelect") find the same companies as with the space, and every part must be a real word from the list.
-- **Extra words are dropped only when nothing matches with them,** and only known ones: a state, a status, a year, or words like "The", "find" and "company details". The page says what it left out.
-- **A typed state is a hint, not a filter.** Its companies come first and the rest stay below. If it disagrees with the State filter, the filter wins and the page says so. A state typed first ("Delhi Foods") counts as a state only when nothing matches the full text.
-- **A year typed after the name works the same way.** Companies registered that year come first. If both are typed, the state comes before the year.
-- **When a name and number disagree, the page shows both** and leaves the choice to the person. It warns only if the text names another company in the list. Otherwise it says it could not confirm the name.
-- **Companies with the same name are listed by state and date.** The page does not guess which one is "better".
-- **No database.** The CSV is 61 KB, so it is searched in memory. See [ARCHITECTURE.md](ARCHITECTURE.md) for what changes at full scale.
-- **The search is our own small module, not a library.** General fuzzy search lets common words like "Foods" and "Private Limited" outweigh the word that matters.
+- **Fixed rules, not a score.** Exact number, exact name, same name with another ending, old name, partial match, close spelling. Anyone can explain the order.
+- **Guess only when needed.** Spelling is forgiven, and extra words are left out, only when nothing matches as typed. The page says so.
+- **A weak guess is never a match.** It goes under "Closest names (not a match)".
+- **A typed state or year is a hint.** Those companies come first and the rest stay below.
+- **If a name and number disagree, show both** and let the person decide.
+- **No database and no search library.** The list is 61 KB, so a small search module checks it in memory.
+
+[ARCHITECTURE.md](ARCHITECTURE.md) follows one search from start to finish, with the measurements and what would change for a full register.
 
 ## Known limits
 
-- The CSV has no name-change dates, so the page can say "Formerly X" but not when.
-- Names must be typed in English letters.
-- A real but different word can count as a close spelling: "Chandra Textiles" finds Chandika Textiles, labelled as a close spelling.
-- Words like "branch" are not ignored: "Manthan Logistics, Telangana branch" finds no match and only suggests the closest names. Ignoring more words risks dropping part of a real name.
+- At most two letters in a word may be wrong, so `chsdik` finds nothing, though Chandika was probably meant.
+- A misspelt state joined to a name is not read: `manthanlogisticstelengana` finds nothing. With the spaces it works.
+- Words like "branch" are not ignored, so `Manthan Logistics, Telangana branch` only suggests the closest names.
+- A real but different word can count as a close spelling: `Chandra Textiles` finds Chandika Textiles, labelled as such.
+- Names must be in English letters, and the CSV has no dates for name changes.

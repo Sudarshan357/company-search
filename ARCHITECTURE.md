@@ -1,28 +1,30 @@
 # Architecture
 
-A Next.js app: one search page, one search API and one page per company. The data is checked at build time and held in memory.
+A Next.js app with one search page, one search API, a page for each company and a list of all of them. The data is checked at build time and held in memory.
 
 ```
 companies.csv
    │  build: check every row, stop on any error
    ▼
 companies.json ──► search module ──► /api/search ──► search page
-              └──► 600 company pages, built ahead of time
+              └──► 600 company pages and the full list, built ahead of time
 ```
 
-## One search, from input to result
+## One search, from start to finish
 
 Someone types **"kaveria trading"** and picks **Karnataka**.
 
 1. **Page** ([search-page.tsx](src/components/search-page.tsx), [use-search.ts](src/components/use-search.ts)). It waits for a 200 ms pause in typing, cancels any older request, and calls `/api/search?q=kaveria+trading&state=Karnataka`. The same search goes into the page address, so reload, back and sharing work.
-2. **API** ([route.ts](src/app/api/search/route.ts), [search-request.ts](src/lib/api/search-request.ts)). It checks the input: some text or a filter, at most 150 characters, state and status from the known lists. Bad input gets a 400 with a readable message. The route contains no search logic.
-3. **Clean the text** ([extract-numbers.ts](src/lib/search/extract-numbers.ts), [normalize.ts](src/lib/search/normalize.ts)). A company number anywhere in the text is pulled out and looked up directly; there is none here. Lower case, no punctuation, "Pvt Ltd" becomes "private limited", and the legal ending is separated from the name.
-4. **Match** ([search/index.ts](src/lib/search/index.ts)). Every company's number, name and old name is compared. Nothing contains "kaveria", so a second pass allows small spelling mistakes. "kaveria" is one letter from "kaveriya", so six companies match. If the text had included a state or a word like "The", [extra-words.ts](src/lib/search/extra-words.ts) would have tried again without it. Joined words ("vasundraelect") are split by [split-words.ts](src/lib/search/split-words.ts) and searched again, so a missing space never changes which companies are shown. Every part must be in the name found, or be a full state name.
-5. **Rank.** Matches are sorted by reason, and each keeps its reason: here, `misspelling`.
+2. **API** ([route.ts](src/app/api/search/route.ts), [search-request.ts](src/lib/api/search-request.ts)). It checks the input: some text or a filter, at most 150 characters, and a state and status from the known lists. Bad input gets a 400 with a readable message. There is no search logic here.
+3. **Clean the text** ([extract-numbers.ts](src/lib/search/extract-numbers.ts), [normalize.ts](src/lib/search/normalize.ts)). A company number anywhere in the text would be pulled out and looked up; there is none here. Letters become lower case, punctuation goes, "Pvt Ltd" becomes "private limited", and that ending is separated from the name.
+4. **Match** ([search/index.ts](src/lib/search/index.ts)). The text is compared with every company's number, name and old name. No name fits "kaveria trading" as typed, so a second pass allows small spelling mistakes: one letter in words of five to seven letters, two in longer ones, none in shorter ones. "kaveria" is one letter from "kaveriya", so six companies match.
+5. **Rank.** Matches are sorted by reason, and each keeps its reason: here, `misspelling`. Ties go by name, state and date, never by which company looks better.
 6. **Filter.** Karnataka leaves two companies. The other four are counted, not forgotten.
-7. **Page.** It shows "Showing results for **Kaveriya** Trading", because every match corrects to the same words, then the two companies, and "Your filters are hiding 4 matches".
+7. **Page.** Every match corrects to the same words, so it says "Showing results for **Kaveriya** Trading", lists the two companies, and adds "Your filters are hiding 4 matches".
 
-Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts) finds companies with similar names, and warns if the company's old name now belongs to someone else.
+Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts) finds companies with the same or a similar name, and warns if the company's old name now belongs to someone else.
+
+**When step 4 finds nothing as typed,** the search tries again in a fixed order and says what it changed. It leaves out a state, status, year or words like "The" ([extra-words.ts](src/lib/search/extra-words.ts)), then forgives spelling, then reads a first word such as "Delhi" as a state, then shortens repeated letters. If there is still nothing, or only close spellings, it splits joined words such as "vasundraelect" ([split-words.ts](src/lib/search/split-words.ts)). Every part must then be in the name found, or be a full state name.
 
 ## What could go wrong
 
@@ -31,35 +33,53 @@ Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts)
 | Bad data | The build stops and lists every bad row by line number |
 | A slow answer arrives after a newer search | Older requests are cancelled |
 | The API fails or the phone is offline | A clear message and "Try again" |
-| A pasted name and number disagree | A warning, with both companies shown |
+| A pasted name and number disagree | A warning, with both sides shown |
 | A weak guess looks like a match | Suggestions are a separate field in the API, with their own label and style |
 | A mistyped company link | A 404 page with a search box, already filled in |
+| Copying is blocked | The button never shows a tick, and says how to copy by hand |
 
-Tests cover the CSV checks, the search rules, the API, the notices and the similar-name logic. Some run over all 600 companies: each must be found by its number, by its full name and by its old name.
+## How good the search is
+
+`npm run quality` runs searches with known right answers and lists every failure. The answers come from the CSV, not from what the search shows.
+
+| Searches | Right one first, before | After |
+|---|---|---|
+| Hand-written (17) | 12 (70.5%) | 16 (94.1%) |
+| Generated from the list (2,244) | 2,230 (99.3%) | 2,244 (100%) |
+| All failures | 19 | 1 |
+
+Three fixes made the difference: "in" before a state ("Foods in Delhi") was read as the start of "India", a year did not put its companies first, and "textile companies in Kerala" found nothing. One of them exposed a gap in the report itself, which had accepted wrong companies when the right one was missing. Counted the stricter way used today, the old search had 44 failures, not 19.
+
+The one failure left is "Manthan Logistics, Telangana branch".
+
+**How much to trust this.** The generated searches are made from the same list and test what I thought of, so 100% there does not mean real people always succeed. The hand-written ones are better evidence, but there are only 17. A third group of 69 searches was written by an AI. They all pass, and are counted apart because no real person typed them.
+
+The saved reports are in [quality/](quality): `before.txt`, `before-stricter.txt` and `after.txt`.
 
 ## How far this design goes
 
-Every search checks every company, so the work grows with the list. `npm run scale` measures it with made-up companies, in the same proportions as the real list. They are written to a temporary folder and deleted, so they never reach the repo or the live site.
+Every search checks every company, so the work grows with the list. `npm run scale` measures it with made-up companies in the same proportions as the real list. They go to a temporary folder and are deleted.
 
-| Companies | Load | Memory for the data | Whole process | Median search | p95 search | Slowest |
+| Companies | Load | Memory for the data | Whole process | Median search | 95% finish within | Slowest |
 |---|---|---|---|---|---|---|
-| 600 | 35 ms | 0.7 MB | 59 MB | 1.0 ms | 20 ms | 29 ms |
-| 5,000 | 163 ms | 4.5 MB | 67 MB | 5.3 ms | 135 ms | 247 ms |
-| 10,000 | 254 ms | 8.8 MB | 79 MB | 10 ms | 285 ms | 380 ms |
-| 20,000 | 503 ms | 17 MB | 104 MB | 21 ms | 557 ms | 850 ms |
-| 100,000 | 2,501 ms | 86 MB | 233 MB | 88 ms | **2,501 ms** | 2,994 ms |
+| 600 | 23 ms | 0.3 MB | 54 MB | 0.8 ms | 16 ms | 23 ms |
+| 5,000 | 125 ms | 4.3 MB | 62 MB | 4.9 ms | 139 ms | 170 ms |
+| 10,000 | 209 ms | 8.5 MB | 76 MB | 9.3 ms | 275 ms | 365 ms |
+| 20,000 | 510 ms | 17 MB | 101 MB | 18 ms | 548 ms | 640 ms |
+| 40,000 | 895 ms | 34 MB | 127 MB | 33 ms | 1,032 ms | 1,340 ms |
+| 100,000 | 2,180 ms | 85 MB | 230 MB | 77 ms | **2,140 ms** | 3,147 ms |
 
-Measured on 31 December 2026 on a laptop (Ryzen 5 6600H, Node 24), with 220 searches per size: 20 each of 11 kinds. This is the search alone, without the network. Load is reading the JSON and preparing the search. The live server will differ.
+Measured on 31 December 2026 on a laptop (Ryzen 5 6600H, Node 24), with 220 searches per size: 20 each of 11 kinds. This is the search alone, without the network. The live server will differ.
 
-**It gets too slow at about 7,000 companies,** where p95 passes 200 ms. At about 40,000 it passes a second. The median hides this, because only two kinds of search are slow:
+**It gets too slow somewhere above 7,000 companies.** At 7,000, 95% of searches finish within 183 ms; by 10,000 that is 275 ms, and at 40,000 it is about a second. The median hides this, because only two kinds of search are slow:
 
 | At 100,000 companies | Median |
 |---|---|
-| Company number | 17 ms |
-| Full name | 84 ms |
-| Name with "in" and a state | 260 ms |
-| Misspelt name | 1,600 ms |
-| Name that is not in the list | 2,501 ms |
+| Company number | 15 ms |
+| Full name | 72 ms |
+| Name with "in" and a state | 234 ms |
+| Misspelt name | 1,454 ms |
+| Name that is not in the list | 2,142 ms |
 
 Both go through the second, spelling pass, which compares the typed words with every word of every name. Node handles one search at a time, so one slow search also holds up everyone else on that server.
 
@@ -67,17 +87,32 @@ Both go through the second, spelling pass, which compares the typed words with e
 
 1. **Compare each different word once.** The 100,000 companies have 474,485 words in their names, but only 4,207 different ones. Find which of those are close to the typed word, then look up the companies that use them. This removes the main cost and keeps the rules and the ranking.
 2. **Look up exact names and company numbers directly** instead of scanning for them.
-3. **Load time** becomes the next limit: 2.5 seconds at 100,000 is a long wait for the first visitor after a server starts. That is the point to move the data out of memory, as below.
+3. **Move the data out of memory** once loading takes too long for the first visitor after a server starts.
 
-## What would change for FileSure's full register
+## Why there is no database
 
-For the full register, holding everything in memory stops making sense:
+The whole list is 61 KB and changes only when the site is rebuilt. Held in memory, 600 companies take less than 1 MB and a typical search about 1 ms. A database would add a network call, a password to protect and something else that can fail, and would find nothing more.
+
+At FileSure's size the answer is different:
 
 - **Storage and search:** a database holds the records, and a search index (OpenSearch, or PostgreSQL with trigram matching) finds perhaps 200 candidates. The ranking rules here then order those, so results stay explainable.
 - **Counts:** "5 companies have this exact name" must come from an indexed query on the cleaned name, not from the candidates, or it could be wrong.
-- **Data updates:** new filings arrive as a stream of changes. Bad records are set aside and reported instead of stopping everything.
+- **Updates:** new filings arrive all the time. Bad records are set aside and reported instead of stopping everything.
 - **Company pages:** built on first visit and cached, then refreshed when the record changes.
 - **Data model:** a company can have several old names, each with dates, and LLPs have a different number format. Today's checks accept only what is in this CSV.
 - **Operations:** rate limits on the API, monitoring, and a log of searches that found nothing, to improve matching.
 
 The page and the API's request and response could stay much as they are. The search module is the part to replace, and its tests describe what the replacement must do.
+
+## Known limits
+
+| Search | What happens | Why |
+|---|---|---|
+| `chsdik` | Nothing is found or suggested | It is three letters from "Chandika", and the limit is two. Allowing more would link names that are simply different |
+| `manthanlogisticstelengana` | Nothing is found | A state joined to a name must be spelled right. "manthan logistics telengana", with spaces, works |
+| `vasundhraele` | Nothing is found | An unfinished word joined to a name needs at least four letters; `vasundhraelec` works |
+| `kaveripackaging` | Finds Kaveriya Packaging as a close spelling | The page labels it, but "Kaveri" could be another company |
+| `Chandra Textiles` | Finds Chandika Textiles as a close spelling | "Chandra" is a real word, but one that is not in the list |
+| `Manthan Logistics, Telangana branch` | No match, only the closest names | Ignoring more words risks dropping part of a real name |
+
+Names must be typed in English letters. The CSV has no dates for name changes, so the page can say "Formerly X" but not when.
