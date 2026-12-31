@@ -84,24 +84,25 @@ Every search checks every company, so the work grows with the list. `npm run sca
 
 | Companies | Load | Memory for the data | Whole process | Median search | 95% finish within | Slowest |
 |---|---|---|---|---|---|---|
-| 600 | 23 ms | 0.3 MB | 54 MB | 0.8 ms | 16 ms | 23 ms |
-| 5,000 | 125 ms | 4.3 MB | 62 MB | 4.9 ms | 139 ms | 170 ms |
-| 10,000 | 209 ms | 8.5 MB | 76 MB | 9.3 ms | 275 ms | 365 ms |
-| 20,000 | 510 ms | 17 MB | 101 MB | 18 ms | 548 ms | 640 ms |
-| 40,000 | 895 ms | 34 MB | 127 MB | 33 ms | 1,032 ms | 1,340 ms |
-| 100,000 | 2,180 ms | 85 MB | 230 MB | 77 ms | **2,140 ms** | 3,147 ms |
+| 600 | 46 ms | 0.7 MB | 52 MB | 1.6 ms | 35 ms | 40 ms |
+| 5,000 | 197 ms | 4.3 MB | 62 MB | 7.6 ms | 186 ms | 257 ms |
+| 7,000 | 211 ms | 6.3 MB | 66 MB | 8.6 ms | 226 ms | 392 ms |
+| 10,000 | 280 ms | 8.8 MB | 74 MB | 12 ms | 339 ms | 527 ms |
+| 20,000 | 593 ms | 17 MB | 99 MB | 22 ms | 664 ms | 837 ms |
+| 40,000 | 1,087 ms | 34 MB | 116 MB | 41 ms | 1,377 ms | 1,964 ms |
+| 100,000 | 2,907 ms | 86 MB | 227 MB | 134 ms | **3,694 ms** | 5,359 ms |
 
-Measured on 31 December 2026 on a laptop (Ryzen 5 6600H, Node 24), with 220 searches per size: 20 each of 11 kinds. This is the search alone, without the network. The live server will differ.
+Measured on 31 December 2026 on a Windows 11 laptop (AMD Ryzen 5 6600H) with Node 24.14.0, using 220 searches per size: 20 each of 11 kinds. Other programs were running, so an idle machine may be faster. This is the search alone, without the network. The live server will differ.
 
-**It gets too slow somewhere above 7,000 companies.** At 7,000, 95% of searches finish within 183 ms; by 10,000 that is 275 ms, and at 40,000 it is about a second. The median hides this, because only two kinds of search are slow:
+**It gets too slow somewhere above 5,000 companies.** At 5,000, 95% of searches finish within 186 ms; by 10,000 that is 339 ms, and at 40,000 it is well over a second. The median hides this, because only two kinds of search are slow:
 
 | At 100,000 companies | Median |
 |---|---|
-| Company number | 15 ms |
-| Full name | 72 ms |
-| Name with "in" and a state | 234 ms |
-| Misspelt name | 1,454 ms |
-| Name that is not in the list | 2,142 ms |
+| Company number | 23 ms |
+| Full name | 111 ms |
+| Name with "in" and a state | 381 ms |
+| Misspelt name | 2,040 ms |
+| Name that is not in the list | 3,694 ms |
 
 Both go through the second, spelling pass, which compares the typed words with every word of every name. Node handles one search at a time, so one slow search also holds up everyone else on that server.
 
@@ -113,7 +114,7 @@ Both go through the second, spelling pass, which compares the typed words with e
 
 ## Why there is no database
 
-The whole list is 61 KB and changes only when the site is rebuilt. Held in memory, 600 companies take less than 1 MB and a typical search about 1 ms. A database would add a network call, a password to protect and something else that can fail, and would find nothing more.
+The whole list is 61 KB and changes only when the site is rebuilt. Held in memory, 600 companies take less than 1 MB and a typical search takes under 2 ms. A database would add a network call, a password to protect and something else that can fail, and would find nothing more.
 
 At FileSure's size the answer is different:
 
