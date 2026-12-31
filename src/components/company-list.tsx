@@ -3,6 +3,7 @@ import { STATE_CODES, type Company } from "../lib/companies/types";
 import { differences, type FactName } from "../lib/differences";
 import { countCompanies, formatCapital, formatShortDate } from "../lib/format";
 import { CompanyNumber } from "./company-number";
+import { CopyNumberButton } from "./copy-number-button";
 import { StatusLabel } from "./status-label";
 
 /** State tile, name, state, status, date, capital, arrow. Below this width the facts sit under the name. */
@@ -159,11 +160,14 @@ function CompanyRow({
         </Fact>
         <Fact
           label="Company number"
-          className="order-4 mr-6 text-muted xl:col-start-2 xl:row-span-1! xl:row-start-2 xl:mr-0 xl:self-start! xl:pl-3.5"
+          className="order-4 -mr-3 text-muted md:mr-3 xl:col-start-2 xl:row-span-1! xl:row-start-2 xl:mr-0 xl:self-start! xl:pl-3.5"
         >
           {/* Lifted above the row's link for a mouse, so it can be selected and copied. */}
-          <span className="pointer-fine:relative pointer-fine:z-10 pointer-fine:cursor-text">
-            <CompanyNumber number={company.companyNumber} />
+          <span className="flex flex-wrap items-center max-[24rem]:text-[0.9375rem]">
+            <span className="min-w-0 pointer-fine:relative pointer-fine:z-10 pointer-fine:cursor-text">
+              <CompanyNumber number={company.companyNumber} />
+            </span>
+            <CopyNumberButton number={company.companyNumber} />
           </span>
         </Fact>
         <Fact

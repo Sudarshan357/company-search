@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DarkModeButton } from "../components/dark-mode-button";
+import { ANNOUNCER_ID } from "../lib/announce";
 import { SavedTheme } from "../components/saved-theme";
 import { pageWidth } from "../components/page-top";
 import { display, mono, sans } from "./fonts";
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </p>
           </div>
         </footer>
+        <p id={ANNOUNCER_ID} role="status" className="sr-only" />
       </body>
     </html>
   );
