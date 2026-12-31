@@ -1,5 +1,5 @@
 import type { Company, State, Status } from "../companies/types";
-import { correctFirstWord } from "./correct-first-word";
+import { correctBySound, correctFirstWord } from "./correct-first-word";
 import { editDistance, isCloseSpelling } from "./distance";
 import { extractNumbers } from "./extract-numbers";
 import { findStateNames, removeExtraWords } from "./extra-words";
@@ -416,10 +416,11 @@ export function createSearch(companies: readonly Company[]) {
   /** The last try before "no match": the first word corrected, the rest as typed. */
   function findCorrected(text: string, query: Query): NameSearch | null {
     const typed = query.base.split(" ")[0]!;
-    const word = correctFirstWord(typed, firstWords);
-    if (!word) return null;
-    const corrected = text.replace(new RegExp(`\\b${typed}\\b`, "i"), word);
-    return findChanged([{ text: corrected, words: [word] }]);
+    const words = [correctFirstWord(typed, firstWords), correctBySound(typed, firstWords)];
+    const isTyped = new RegExp(`\\b${typed}\\b`, "i");
+    return findChanged(
+      words.flatMap((word) => (word ? [{ text: text.replace(isTyped, word), words: [word] }] : [])),
+    );
   }
 
   /** The words every result corrects to, or null when they differ. */
