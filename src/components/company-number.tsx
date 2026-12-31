@@ -22,7 +22,7 @@ export function CompanyNumber({ number }: { number: string }) {
       <span aria-hidden className="select-all">
         {numberParts(number).map((part, i) => (
           <Fragment key={i}>
-            <span className={i < 4 ? "mr-[0.4em]" : undefined}>{part}</span>
+            <span className={i < 4 ? "mr-[0.4em] max-[24rem]:mr-[0.2em]" : undefined}>{part}</span>
             {/* With very large text it wraps between parts, never inside one. */}
             <wbr />
           </Fragment>

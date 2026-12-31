@@ -24,7 +24,29 @@ Someone types **"kaveria trading"** and picks **Karnataka**.
 
 Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts) finds companies with the same or a similar name, and warns if the company's old name now belongs to someone else.
 
-**When step 4 finds nothing as typed,** the search tries again in a fixed order and says what it changed. It leaves out a state, status, year or words like "The" ([extra-words.ts](src/lib/search/extra-words.ts)), then forgives spelling, then reads a first word such as "Delhi" as a state, then shortens repeated letters. If there is still nothing, or only close spellings, it splits joined words such as "vasundraelect" ([split-words.ts](src/lib/search/split-words.ts)). Every part must then be in the name found, or be a full state name.
+**When step 4 finds nothing as typed,** the search tries again in a fixed order and says what it changed. It leaves out a state, status, year or words like "The" ([extra-words.ts](src/lib/search/extra-words.ts)), then forgives spelling, then reads a first word such as "Delhi" as a state, then shortens repeated letters. If there is still nothing, or only close spellings, it splits joined words such as "vasundraelect" ([split-words.ts](src/lib/search/split-words.ts)). Every part must then be in the name found, or be a full state name. Last of all, it corrects the first word if one company's first word is clearly the closest, so "vasunmdr" finds Vasundhra, or if one clearly sounds the same, so "yasodip agro" finds Yashodeep Agro ([correct-first-word.ts](src/lib/search/correct-first-word.ts)).
+
+## Two-step search
+
+**Step 1: real matches.** The search first looks for names that fit without changing any spelling. They are listed in a fixed order: exact name, the same name without its ending, the same name with a different ending, the same for old names, then names that only contain the words. If anything is found, the search stops there, so a guess is never mixed in with real matches. Extra words such as "The" may be left out in this step. If a state or year was typed, its companies move to the top.
+
+**Step 2: guesses.** Only when step 1 finds nothing does the search forgive spelling and missing spaces, in the order described above. Everything found this way is marked `misspelling`, however well it fits after the correction. When every result corrects to the same words, the page shows what the right spelling would show, in the same order.
+
+A company number follows the same idea: the number as typed first, then the closest number with at most two mistakes.
+
+**Why it is automatic.** Someone who mistypes a name should not have to notice the mistake, or press "Did you mean", to see the company. It is safe because it only happens when the other choice is an empty page, and because the page says so.
+
+**How the page tells the user:**
+
+| What happened | What the page says |
+|---|---|
+| Every result corrects to the same words | "Showing results for **Vasundhra**", with the corrected words in bold, then: No company matches "vasunmdr" as typed |
+| The results correct to different names, as with `kaveria t` | "No exact match, showing close spellings" |
+| The company number was close | "No company has this number, showing the closest one" |
+| The filters hide every result | "Nothing matches with these filters", and how many are hidden |
+| Step 2 finds nothing either | "No company matches" what was typed, sometimes with "Closest names (not a match)" |
+
+Corrected names are listed under the heading "Close spelling", never "Exact name".
 
 ## What could go wrong
 
@@ -108,11 +130,24 @@ The page and the API's request and response could stay much as they are. The sea
 
 | Search | What happens | Why |
 |---|---|---|
-| `chsdik` | Nothing is found or suggested | It is three letters from "Chandika", and the limit is two. Allowing more would link names that are simply different |
 | `manthanlogisticstelengana` | Nothing is found | A state joined to a name must be spelled right. "manthan logistics telengana", with spaces, works |
 | `vasundhraele` | Nothing is found | An unfinished word joined to a name needs at least four letters; `vasundhraelec` works |
 | `kaveripackaging` | Finds Kaveriya Packaging as a close spelling | The page labels it, but "Kaveri" could be another company |
 | `Chandra Textiles` | Finds Chandika Textiles as a close spelling | "Chandra" is a real word, but one that is not in the list |
 | `Manthan Logistics, Telangana branch` | No match, only the closest names | Ignoring more words risks dropping part of a real name |
+
+A few unlisted names that look like a listed one are corrected to it, such as Sahara to Sahyadriya. The page never shows them as an exact match.
+
+Smaller problems found by testing, and not fixed:
+
+- Six digits beside a name or "reg no", such as `Vasundhra Chemicals 133291`, find nothing. The six digits alone work.
+- A pasted link to a company page finds the company, but also says the name couldn't be confirmed.
+- When two company numbers are typed and one is wrong, only the right one is shown, without a note about the other.
+- `M/s: Udayan Packaging` finds the right companies, but the page repeats "M/s:" as part of the name.
+- When a state and a year are typed and no company fits both, the page still says companies from that year come first in each group.
+- A badly misspelt name beside an unknown company number finds nothing.
+- Cities, states that are not in the list, two states, or words such as "contact" and "since" give only the closest names.
+- The first two or three characters of a company number show "No company matches" until a fourth is typed.
+- When Marathi or Hindi and English are mixed, only the English words are used, and the page doesn't say so.
 
 Names must be typed in English letters. The CSV has no dates for name changes, so the page can say "Formerly X" but not when.

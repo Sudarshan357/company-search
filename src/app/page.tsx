@@ -1,6 +1,6 @@
 import { Opening } from "../components/opening";
 import { SearchPage } from "../components/search-page";
-import { getStats } from "../lib/companies/service";
+import { getFirstCompanies, getStats } from "../lib/companies/service";
 
 // Rendered per request, so a shared search link arrives with its text and filters filled in.
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <>
       {isPlainHome && <Opening />}
-      <SearchPage {...getStats()} />
+      <SearchPage {...getStats()} first={getFirstCompanies(8)} />
     </>
   );
 }

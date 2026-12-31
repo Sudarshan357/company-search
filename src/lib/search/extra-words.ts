@@ -3,13 +3,13 @@ import { isCloseSpelling } from "./distance";
 import { LEGAL_WORDS, parseName } from "./normalize";
 
 /** Words people add around a name. None is used in a name in the list. */
-const FILLER = new Set(["the", "messrs", "ms", "co", "company", "companies", "and"]);
+const FILLER = new Set(["the", "messrs", "messers", "ms", "co", "company", "companies", "and"]);
 
-const STATES = (Object.keys(STATE_CODES) as State[]).map((state) => ({
-  state,
-  plain: state.toLowerCase().replace(" ", ""),
-  code: STATE_CODES[state].toLowerCase(),
-}));
+const STATES = [
+  ...(Object.keys(STATE_CODES) as State[]).map((state) => ({ state, plain: state.toLowerCase().replace(" ", "") })),
+  // The city, which people type for the state.
+  { state: "Delhi" as const, plain: "newdelhi" },
+].map((s) => ({ ...s, code: STATE_CODES[s.state].toLowerCase() }));
 
 const STATUS_WORDS = new Map<string, Status>([
   ["active", "Active"],
@@ -31,7 +31,7 @@ function readState(words: string[], place: Place): State | null {
       isCloseSpelling(typed, s.plain) ||
       // In the middle, a code could be anything. Only the last word can be half typed.
       (place !== "middle" && typed === s.code) ||
-      (place === "end" && typed.length >= 3 && s.plain.startsWith(typed)),
+      (place === "end" && typed.length >= 3 && typed !== "new" && s.plain.startsWith(typed)),
   );
   return match?.state ?? null;
 }
@@ -111,8 +111,12 @@ export function removeExtraWords(text: string, stateFirst = false): WithoutExtra
       const group = words.slice(i, i + size).map((w) => w.text);
       // Not "in Karnataka" as a misspelt "Karnataka": "in" is dealt with below.
       if (size === 2 && plainAt(i, 1) === "in") continue;
-      state = readState(group, i + size === words.length ? "end" : i === 0 ? "start" : "middle");
+      // "Gujarat, India": the country after a state says nothing about the name.
+      const beforeIndia = i > 0 && i + size === words.length - 1 && plainAt(i + size, 1) === "india";
+      const isEnd = i + size === words.length || beforeIndia;
+      state = readState(group, isEnd ? "end" : i === 0 ? "start" : "middle");
       if (state) {
+        if (beforeIndia) leaveOut(i + size, 1);
         // "Foods in Delhi". Anywhere else, "in" may be the start of India.
         const hasIn = plainAt(i - 1, 1) === "in";
         words.splice(hasIn ? i - 1 : i, hasIn ? size + 1 : size);

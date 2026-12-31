@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { copyText } from "../lib/copy";
 import { buttonStyle } from "./button-style";
 
-const WORDS = {
+export const COPY_WORDS = {
   number: {
     label: "Copy number",
     copied: "Company number copied",
@@ -19,7 +19,7 @@ const WORDS = {
 const COPIED_MS = 2000;
 
 interface ViewProps {
-  what: keyof typeof WORDS;
+  what: keyof typeof COPY_WORDS;
   /** Null until it is pressed, and again a while after it worked. */
   worked: boolean | null;
   onCopy?: () => void;
@@ -27,7 +27,7 @@ interface ViewProps {
 
 /** What the button looks like and says. Goes in a wrapping flex row, so a failure gets its own line. */
 export function CopyButtonView({ what, worked, onCopy }: ViewProps) {
-  const { label, copied, failed } = WORDS[what];
+  const { label, copied, failed } = COPY_WORDS[what];
   return (
     <>
       {/* The name stays the same, so screen readers hear only the message below. */}
@@ -57,7 +57,7 @@ export function CopyButtonView({ what, worked, onCopy }: ViewProps) {
 }
 
 /** Copies `text`, or this page's address when no text is given. */
-export function CopyButton({ what, text }: { what: ViewProps["what"]; text?: string }) {
+export function useCopy(text?: string) {
   // An object, so that pressing again starts the two seconds again.
   const [result, setResult] = useState<{ worked: boolean } | null>(null);
 
@@ -68,14 +68,16 @@ export function CopyButton({ what, text }: { what: ViewProps["what"]; text?: str
     return () => clearTimeout(timer);
   }, [result]);
 
-  return (
-    <CopyButtonView
-      what={what}
-      worked={result && result.worked}
-      onCopy={async () => {
-        if (!result?.worked) setResult(null); // So a second failure is read out again.
-        setResult({ worked: await copyText(text ?? window.location.origin + window.location.pathname) });
-      }}
-    />
-  );
+  async function copy(): Promise<boolean> {
+    if (!result?.worked) setResult(null); // So a second failure is read out again.
+    const worked = await copyText(text ?? window.location.origin + window.location.pathname);
+    setResult({ worked });
+    return worked;
+  }
+  return { worked: result && result.worked, copy };
+}
+
+export function CopyButton({ what, text }: { what: ViewProps["what"]; text?: string }) {
+  const { worked, copy } = useCopy(text);
+  return <CopyButtonView what={what} worked={worked} onCopy={copy} />;
 }

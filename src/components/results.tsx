@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Fragment } from "react";
 import type { SearchResponse } from "../lib/api/search-response";
 import { countCompanies } from "../lib/format";
+import { matchedWords } from "../lib/highlight";
 import { CORRECTED_TITLE, noticeFor, readingNote, type Notice } from "../lib/notice";
 import type { Company, State } from "../lib/companies/types";
 import type { ReasonType } from "../lib/search";
-import { buttonStyle } from "./button-style";
+import { buttonStyle, mainButtonStyle } from "./button-style";
 import { CompanyList, type ListedCompany } from "./company-list";
 import { Examples } from "./examples";
 import { Message } from "./message";
@@ -35,7 +36,15 @@ interface Group {
 }
 
 /** Matches arrive ranked, so each group is already one unbroken run. */
-function groupMatches({ matches, stateInText, yearInText, numberCheck }: SearchResponse): Group[] {
+function groupMatches({
+  matches,
+  stateInText,
+  yearInText,
+  numberCheck,
+  searchedText,
+}: SearchResponse): Group[] {
+  // Next to a company number, the name is what is left of the text.
+  const typedNames = numberCheck ? [numberCheck.name, searchedText] : [searchedText];
   // With a typed state or year, its companies come first and get their own headings.
   const typedState = stateInText?.state;
   const isMixed = new Set(matches.map((m) => m.company.state === typedState)).size > 1;
@@ -49,16 +58,29 @@ function groupMatches({ matches, stateInText, yearInText, numberCheck }: SearchR
     const title = GROUP_TITLES[reason.type] + place + year;
     const group = groups.get(title) ?? { title, type: reason.type, companies: [] };
     const viaOldName = reason.field === "oldName" || numberCheck?.problem === "old_name";
-    group.companies.push({ company, sameNameCount, viaOldName });
+    const isNameMatch = reason.field === "name" && reason.type !== "starts_with";
+    group.companies.push({
+      company,
+      sameNameCount,
+      viaOldName,
+      matchedWords: isNameMatch ? matchedWords(typedNames, company.name) : [],
+    });
     groups.set(title, group);
   }
   return [...groups.values()];
 }
 
-function HiddenNote({ count, noun, onClear }: { count: number; noun: string; onClear: () => void }) {
+interface HiddenNoteProps {
+  count: number;
+  noun: string;
+  centered?: boolean;
+  onClear: () => void;
+}
+
+function HiddenNote({ count, noun, centered, onClear }: HiddenNoteProps) {
   if (count === 0) return null;
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className={`mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 ${centered ? "justify-center" : ""}`}>
       <p>
         Your filters are hiding {count} {count === 1 ? noun : noun === "match" ? "matches" : `${noun}s`}.
       </p>
@@ -74,7 +96,7 @@ function StateConflict({ data, onState }: Pick<ResultsProps, "data" | "onState">
   const typed = data.stateInText;
   if (!typed?.filterState) return null;
   return (
-    <div className="mb-4 rounded-xl bg-former px-4 py-3 md:px-5">
+    <div className="mb-4 rounded-card bg-warning px-4 py-3.5 text-on-warning md:px-5">
       <h2 className="text-lg font-semibold">
         You typed {typed.state}, but the State filter is set to {typed.filterState}
       </h2>
@@ -133,7 +155,14 @@ function NoMatch({ data, limit, companies, onClear, onLimit, onExample }: Result
   return (
     <>
       <Message title={`No company matches “${data.query}”`}>
-        <HiddenNote count={data.hiddenByFilters} noun="close name" onClear={onClear} />
+        <p>Type only the first word, try an old name, or use the 21-character company number.</p>
+        <HiddenNote centered count={data.hiddenByFilters} noun="close name" onClear={onClear} />
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-4">
+          <Link href="/companies" prefetch={false} className={mainButtonStyle}>
+            Browse all {companies} companies
+          </Link>
+          <Examples onSearch={onExample} className="justify-center" />
+        </div>
       </Message>
       {closest.length > 0 && (
         <>
@@ -149,20 +178,6 @@ function NoMatch({ data, limit, companies, onClear, onLimit, onExample }: Result
           )}
         </>
       )}
-      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
-        <section>
-          <h2 className="font-semibold">What to try</h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            <li>Type only the first word of the name.</li>
-            <li>Try a name the company used before.</li>
-            <li>Use the 21-character company number, if you have it.</li>
-          </ul>
-          <Link href="/companies" prefetch={false} className={`mt-4 ${buttonStyle}`}>
-            Browse all {companies} companies
-          </Link>
-        </section>
-        <Examples onSearch={onExample} />
-      </div>
     </>
   );
 }
@@ -177,10 +192,12 @@ interface ResultsProps {
   onClear: () => void;
   onLimit: (limit: number) => void;
   onState: (state: State) => void;
+  /** Goes between the notice and the lists. */
+  stateButtons: React.ReactNode;
 }
 
 export function Results(props: ResultsProps) {
-  const { data, limit, hasFilters, onClear, onLimit, onState } = props;
+  const { data, limit, hasFilters, onClear, onLimit, onState, stateButtons } = props;
   switch (data.status) {
     case "no_match":
       if (data.startsWith) {
@@ -199,8 +216,9 @@ export function Results(props: ResultsProps) {
       return (
         <>
           <StateConflict data={data} onState={onState} />
+          <div className="mb-4 empty:hidden">{stateButtons}</div>
           <Message title="Nothing matches with these filters">
-            <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
+            <HiddenNote centered count={data.hiddenByFilters} noun="match" onClear={onClear} />
           </Message>
         </>
       );
@@ -222,7 +240,9 @@ export function Results(props: ResultsProps) {
     <>
       <StateConflict data={data} onState={onState} />
       {notice ? (
-        <div className={`rounded-xl px-4 py-3 md:px-5 ${notice.warning ? "bg-former" : "bg-notice"}`}>
+        <div
+          className={`rounded-card px-4.5 py-3.5 md:px-5 ${notice.warning ? "bg-warning text-on-warning" : "bg-notice"}`}
+        >
           <NoticeTitle {...notice} />
           {notice.detail && <p className="mt-0.5 break-words">{notice.detail}</p>}
         </div>
@@ -238,6 +258,7 @@ export function Results(props: ResultsProps) {
           )}
         </div>
       )}
+      {stateButtons}
       <ReadingNote data={data} />
       <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
       {groupMatches(data).map(({ title, type, companies }, i) => (

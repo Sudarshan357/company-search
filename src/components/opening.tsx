@@ -20,7 +20,7 @@ const SCRIPT = `(function () {
     var center = function (r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
     var events = ["keydown", "wheel", "scroll", "touchmove", "pagehide"];
 
-    // Without these the blue screen and the magnifying glass fade where they are. They only
+    // Without these the coloured screen and the magnifying glass fade where they are. They only
     // move on a device that is quick enough, or the move would stutter.
     var started = performance.now(), last = started, longest = 0, playing = true;
     var watch = function (now) {
@@ -30,7 +30,10 @@ const SCRIPT = `(function () {
     };
     var aim = function () {
       var area = document.querySelector("[data-search-area]");
-      var icon = document.querySelector("[data-search-icon]");
+      // A phone and a laptop show different icons, and the hidden one has no size.
+      var icon = Array.from(document.querySelectorAll("[data-search-icon]")).find(function (i) {
+        return i.getBoundingClientRect().width > 0;
+      });
       var isLate = performance.now() - started > 700;
       if (!playing || isLate || longest > ${LONGEST_PAUSE_MS} || !area || !icon) return;
       var glass = opening.querySelector("[data-glass]").getBoundingClientRect();
