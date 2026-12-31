@@ -1,0 +1,69 @@
+Every search whose order changed when a corrected name began to show what the right
+spelling shows, in the same order. Compared on 3,259 ordinary searches, the 2,261 of the
+quality report and the 69 written by an AI. All of them show the same companies as before.
+
+typed                             first company: before  ->  now
+Paratiya Agro                     same first
+Paratiya Textiles                 same first
+Quilon Packaging                  same first
+Udaan Agro                        same first
+Manhan Electricals                same first
+Manhan Foods                      Manthan Foods India Private Limited, Karnataka  ->  Tarangini Agro Private Limited (formerly Manthan Foods Pvt Ltd), Gujarat
+Paratiya Foods                    same first
+Girar Foods                       Girnar Foods India Private Limited, Telangana  ->  Tarangini Electricals India Private Limited (formerly Girnar Foods Pvt Ltd), Gujarat
+vasundha agro                     same first
+vausndhra agro                    same first
+Vasundhara Agro                   same first
+Vasundhara Agro Private Limited   same first
+Udaan Chemicals                   same first
+Eveline Steels                    same first
+Quilon Agro                       same first
+Paratiya Packaging                same first
+Nilirica Healthcare               Nilgirica Healthcare India Limited, Delhi  ->  Devgiri Agro India Private Limited (formerly Nilgirica Healthcare Private Limited), Gujarat
+Orcidale Trading                  Orchidale Trading (India) Private Limited, Maharashtra  ->  Udayan Chemicals India Private Limited (formerly Orchidale Trading Private Limited), Telangana
+udaan textiles                    same first
+girar chemicals                   same first
+mnthan electricals                same first
+udaayn textiles                   same first
+grinar chemicals                  same first
+manhtan electricals               same first
+indrayani healthcre               same first
+idrayani healthcae                same first
+Kavriya Chemicals                 same first
+Vasndhra Packaging                same first
+Falonry Software                  same first
+Udaan Textiles                    same first
+Vasndhra Healthcare               same first
+Quilon Textiles                   same first
+Vasndhra Textiles                 same first
+Ranoliya Steels                   Rangoliya Steels India Private Limited, Gujarat  ->  Bluepeak Packaging India Private Limited (formerly Rangoliya Steels Private Limited), Gujarat
+Sahadriya Infra                   Sahyadriya Infra India Private Limited, Rajasthan  ->  Yashodeep Chemicals Private Limited (formerly Sahyadriya Infra Private Limited), Rajasthan
+Yasodeep Infra                    Yashodeep Infra India Limited, Delhi  ->  Devgiri Healthcare India Limited (formerly Yashodeep Infra Limited), Gujarat
+mathan agro                       same first
+udayn electricals                 same first
+everine steels                    same first
+udayn agro                        same first
+mantahn agro                      same first
+udaayn electricals                same first
+evreline steels                   same first
+udaayn agro                       same first
+parvatiya tetiles                 same first
+parvtiya texiles                  same first
+Harourly Electricals              same first
+Udaan Electricals                 same first
+Vasndhra Agro                     same first
+Indayani Healthcare               same first
+Paratiya Healthcare               same first
+Manhan Steels                     Manthan Steels India Limited, Karnataka  ->  Everline Healthcare Private Limited (formerly Manthan Steels Pvt Ltd), Tamil Nadu
+Lotsfield Packaging               same first
+Girar Chemicals                   same first
+Manhan Agro                       same first
+Eveline Agro                      same first
+Orcidale Logistics                Orchidale Logistics India Limited, Gujarat  ->  Kaveriya Electricals Private Limited (formerly Orchidale Logistics Pvt Ltd), Delhi
+Harourly Agro                     Harbourly Agro India Limited, Maharashtra  ->  Quillon Steels Private Limited (formerly Harbourly Agro Pvt Ltd), Tamil Nadu
+quilon textiles                   same first
+quilon agro                       same first
+parvaiya foods                    same first
+qiullon textiles                  same first
+qiullon agro                      same first
+parvaitya foods                   same first

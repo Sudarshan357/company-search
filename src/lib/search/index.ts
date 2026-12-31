@@ -280,6 +280,10 @@ function bestReason(q: Query, entry: Entry, allowTypos: boolean, legalGuess: Leg
   return best;
 }
 
+/** The name that was matched, as written in the list. */
+const matchedName = ({ company, reason }: Pick<Match, "company" | "reason">) =>
+  reason.field === "oldName" ? company.oldName! : company.name;
+
 const tieBreak = (c: Company) => [c.name, c.state, c.incorporated, c.companyNumber].join("|");
 
 export function createSearch(companies: readonly Company[]) {
@@ -424,19 +428,19 @@ export function createSearch(companies: readonly Company[]) {
   }
 
   /** The words every result corrects to, or null when they differ. */
-  function findCorrection({ matches, query, changed }: NameSearch): Correction | null {
+  function findCorrectedWords({ matches, query, changed }: NameSearch): CorrectedWord[] | null {
     const isSpelling = ({ reason }: Match) =>
       reason.type === "misspelling" && reason.field !== "companyNumber";
     if (matches.length === 0 || !matches.every(isSpelling)) return null;
 
     const typed = query.base.split(" ");
     const results = matches.map(({ company, reason }) => {
-      const written = reason.field === "oldName" ? company.oldName! : company.name;
+      const written = matchedName({ company, reason });
       const name = parseName(written);
       const display = written.replace(/[()]/g, "").split(" ");
       const fit = pairMisspelt(typed, name, "after_name") ?? pairMisspelt(typed, name, "always");
-      if (!fit) return { words: [], form: name.form };
-      const words = fit.positions
+      if (!fit) return [];
+      return fit.positions
         .sort((a, b) => a - b)
         .filter((i) => !LEGAL_WORDS.has(name.words[i]!))
         .map((i): CorrectedWord => {
@@ -446,21 +450,31 @@ export function createSearch(companies: readonly Company[]) {
           );
           return { text: display[i]!, corrected: !typedRight };
         });
-      return { words, form: name.form };
     });
     const first = results[0]!;
     const same = (words: CorrectedWord[]) => words.map((w) => w.text.toLowerCase()).join(" ");
-    if (first.words.length === 0 || results.some((r) => same(r.words) !== same(first.words))) return null;
+    return first.length === 0 || results.some((words) => same(words) !== same(first)) ? null : first;
+  }
 
+  /** What the correct spelling finds, in the same order. Without this, "agto" misses some of "agro". */
+  function findAsCorrected(found: NameSearch, words: CorrectedWord[]): NameSearch {
+    const text = [...words.map((w) => w.text), found.query.form ?? ""].join(" ").trim();
+    const right = findChanged([{ text, words: found.changed }]);
+    return right ? { ...found, matches: right.matches, searchedText: text } : found;
+  }
+
+  /** What the page says about the correction. */
+  function describeCorrection(corrected: CorrectedWord[], { matches, query }: NameSearch): Correction {
     // A typed ending is only repeated when it is true of every result.
-    const ending = query.form !== null && results.every((r) => r.form === query.form) ? query.form : null;
+    const allHaveIt = matches.every((m) => parseName(matchedName(m)).form === query.form);
+    const ending = allHaveIt ? query.form : null;
     const endingWords = (ending?.split(" ") ?? []).map((w) => ({
       text: w[0]!.toUpperCase() + w.slice(1),
       corrected: false,
     }));
     const viaOldName = matches.filter((m) => m.reason.field === "oldName").length;
     return {
-      words: [...first.words, ...endingWords],
+      words: [...corrected, ...endingWords],
       oldName: viaOldName === 0 ? "none" : viaOldName === matches.length ? "all" : "some",
     };
   }
@@ -676,6 +690,8 @@ export function createSearch(companies: readonly Company[]) {
       found = findSplit(rest || text) ?? found;
     }
     if (found.matches.length === 0) found = findCorrected(rest || text, found.query) ?? found;
+    const corrected = findCorrectedWords(found);
+    if (corrected) found = findAsCorrected(found, corrected);
     const { matches, query, searchedText, state, status, year, ignored } = found;
 
     if (matches.length === 0) {
@@ -703,7 +719,7 @@ export function createSearch(companies: readonly Company[]) {
       searchedText,
       ignoredWords: ignored,
       yearInText: year ? { year, inYear: shownInYear } : null,
-      correctedTo: findCorrection(found),
+      correctedTo: corrected && describeCorrection(corrected, found),
       statusInText: status === filters.status ? null : status,
       stateInText: state && {
         state,

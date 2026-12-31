@@ -84,6 +84,23 @@ describe("6. spelling corrected to one name", () => {
   });
 });
 
+describe("a corrected name shows what the right spelling shows, in the same order", () => {
+  const ids = (q: string) => search(q).matches.map((m) => m.company.companyNumber);
+  it.each([
+    ["yashodeep agto", "Yashodeep Agro", 7],
+    ["yashodeep agto pvt ltd", "Yashodeep Agro Pvt Ltd", 7],
+    ["vasundhra agor", "Vasundhra Agro", 4],
+    ["queelon steels", "Quillon Steels", 6],
+    ["Vasundhara Agro", "Vasundhra Agro", 4],
+    ["yashodeep agto delhi", "Yashodeep Agro Delhi", 7],
+  ])("%s", (typed, right, count) => {
+    expect(ids(typed)).toHaveLength(count);
+    expect(ids(typed)).toEqual(ids(right));
+    for (const m of search(typed).matches) expect(m.reason.type).toBe("misspelling");
+    expect(notice(typed)?.title).toBe("Showing results for “" + right.split(" ").slice(0, 2).join(" ") + "”");
+  });
+});
+
 describe("7. spelling corrected to different names", () => {
   it.each(["kaveria t", "mantan"])("%s", (q) => {
     const words = new Set(nameFound(q).map((n) => n!.split(" ").slice(0, 2).join(" ")));
