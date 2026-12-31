@@ -24,7 +24,7 @@ Someone types **"kaveria trading"** and picks **Karnataka**.
 
 Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts) finds companies with the same or a similar name, and warns if the company's old name now belongs to someone else.
 
-**When step 4 finds nothing as typed,** the search tries again in a fixed order and says what it changed. It leaves out a state, status, year or words like "The" ([extra-words.ts](src/lib/search/extra-words.ts)), then forgives spelling, then reads a first word such as "Delhi" as a state, then shortens repeated letters. If there is still nothing, or only close spellings, it splits joined words such as "vasundraelect" ([split-words.ts](src/lib/search/split-words.ts)). Every part must then be in the name found, or be a full state name.
+**When step 4 finds nothing as typed,** the search tries again in a fixed order and says what it changed. It leaves out a state, status, year or words like "The" ([extra-words.ts](src/lib/search/extra-words.ts)), then forgives spelling, then reads a first word such as "Delhi" as a state, then shortens repeated letters. If there is still nothing, or only close spellings, it splits joined words such as "vasundraelect" ([split-words.ts](src/lib/search/split-words.ts)). Every part must then be in the name found, or be a full state name. Last of all, it corrects the first word if one company's first word is clearly the closest, so "vasunmdr" finds Vasundhra ([correct-first-word.ts](src/lib/search/correct-first-word.ts)).
 
 ## What could go wrong
 
@@ -108,7 +108,6 @@ The page and the API's request and response could stay much as they are. The sea
 
 | Search | What happens | Why |
 |---|---|---|
-| `chsdik` | Nothing is found or suggested | It is three letters from "Chandika", and the limit is two. Allowing more would link names that are simply different |
 | `manthanlogisticstelengana` | Nothing is found | A state joined to a name must be spelled right. "manthan logistics telengana", with spaces, works |
 | `vasundhraele` | Nothing is found | An unfinished word joined to a name needs at least four letters; `vasundhraelec` works |
 | `kaveripackaging` | Finds Kaveriya Packaging as a close spelling | The page labels it, but "Kaveri" could be another company |

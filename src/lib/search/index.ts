@@ -1,4 +1,5 @@
 import type { Company, State, Status } from "../companies/types";
+import { correctFirstWord } from "./correct-first-word";
 import { editDistance, isCloseSpelling } from "./distance";
 import { extractNumbers } from "./extract-numbers";
 import { findStateNames, removeExtraWords } from "./extra-words";
@@ -296,6 +297,7 @@ export function createSearch(companies: readonly Company[]) {
   const splitJoinedWords = createSplitter(vocabulary);
 
   const allNames = entries.flatMap((e) => (e.old ? [e.current, e.old] : [e.current]));
+  const firstWords = new Set(allNames.map((n) => n.words[0]!));
   const allBases = [...new Set(allNames.map((n) => n.base))].map((base) => base.split(" "));
 
   /** Best reason per company. Spelling slips are only forgiven when asked. */
@@ -409,6 +411,15 @@ export function createSearch(companies: readonly Company[]) {
       if (found && readsState && parts.every((part) => found.query.words.includes(part))) return found;
     }
     return null;
+  }
+
+  /** The last try before "no match": the first word corrected, the rest as typed. */
+  function findCorrected(text: string, query: Query): NameSearch | null {
+    const typed = query.base.split(" ")[0]!;
+    const word = correctFirstWord(typed, firstWords);
+    if (!word) return null;
+    const corrected = text.replace(new RegExp(`\\b${typed}\\b`, "i"), word);
+    return findChanged([{ text: corrected, words: [word] }]);
   }
 
   /** The words every result corrects to, or null when they differ. */
@@ -663,6 +674,7 @@ export function createSearch(companies: readonly Company[]) {
     if (found.matches.every((m) => m.reason.type === "misspelling")) {
       found = findSplit(rest || text) ?? found;
     }
+    if (found.matches.length === 0) found = findCorrected(rest || text, found.query) ?? found;
     const { matches, query, searchedText, state, status, year, ignored } = found;
 
     if (matches.length === 0) {
