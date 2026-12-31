@@ -4,11 +4,18 @@ import { differences, type FactName } from "../lib/differences";
 import { countCompanies, formatCapital, formatShortDate } from "../lib/format";
 import { CompanyNumber } from "./company-number";
 import { CopyNumberButton } from "./copy-number-button";
+import { SaveButton } from "./save-button";
 import { StatusLabel } from "./status-label";
 
-/** State tile, name, state, status, date, capital, arrow. Below this width the facts sit under the name. */
+/** State tile, name, state, status, date, capital, bookmark, arrow. Below this width the facts sit under the name. */
 const COLUMNS =
-  "xl:grid-cols-[2.625rem_minmax(0,1fr)_9.375rem_11.875rem_8.125rem_8.125rem_1.25rem] xl:gap-x-0";
+  "xl:grid-cols-[2.625rem_minmax(0,1fr)_9.375rem_11.875rem_8.125rem_8.125rem_3.5rem_1.25rem] xl:gap-x-0";
+/** The same, with room for the word Remove instead of the bookmark. */
+const COLUMNS_WITH_REMOVE =
+  "xl:grid-cols-[2.625rem_minmax(0,1fr)_9.375rem_11.875rem_8.125rem_8.125rem_6.5rem_1.25rem] xl:gap-x-0";
+
+/** Text that differs from the company it is compared with. */
+export const differentStyle = "font-semibold underline decoration-accent decoration-2 underline-offset-4";
 
 export interface ListedCompany {
   company: Company;
@@ -60,19 +67,16 @@ function Fact({ label, labelled, className = "", children }: FactProps) {
   );
 }
 
-/** `afterLabel` keeps the mark off the label that stands before it on a phone. */
-function Different({
-  when,
-  afterLabel,
-  children,
-}: {
-  when: boolean;
-  afterLabel?: boolean;
-  children: React.ReactNode;
-}) {
+/**
+ * Marks a fact that differs: a line under text, a ring around a status label. Neither takes any room,
+ * so everything stays lined up with the other rows.
+ */
+function Different({ when, ring, children }: { when: boolean; ring?: boolean; children: React.ReactNode }) {
   if (!when) return children;
   return (
-    <mark className={`inline-block rounded-sm bg-pale px-1 text-ink ${afterLabel ? "xl:-mx-1" : "-mx-1"}`}>
+    <mark
+      className={`bg-transparent text-inherit ${ring ? "inline-block rounded-full outline-2 outline-offset-2 outline-accent" : differentStyle}`}
+    >
       {children}
       <span className="sr-only"> (different)</span>
     </mark>
@@ -82,6 +86,7 @@ function Different({
 interface RowProps extends ListedCompany {
   compareWith?: Company;
   Heading: "h3" | "h4";
+  onRemove?: (company: Company) => void;
 }
 
 function CompanyRow({
@@ -91,12 +96,13 @@ function CompanyRow({
   matchedWords = [],
   compareWith,
   Heading,
+  onRemove,
 }: RowProps) {
   const differing = compareWith ? differences(compareWith, company) : new Set<FactName>();
   const isOtherDate = compareWith !== undefined && compareWith.incorporated !== company.incorporated;
   return (
     <li
-      className={`group relative grid gap-x-3 min-[20rem]:grid-cols-[2.625rem_minmax(0,1fr)] px-4 py-3.5 hover:bg-hover xl:px-6 xl:py-3 ${COLUMNS}`}
+      className={`group relative grid gap-x-3 min-[20rem]:grid-cols-[2.625rem_minmax(0,1fr)] px-4 py-3.5 hover:bg-hover xl:px-6 xl:py-3 ${onRemove ? COLUMNS_WITH_REMOVE : COLUMNS}`}
     >
       {/* The state is also written out, so this is only for the eye. Very large text needs the room. */}
       <span
@@ -105,7 +111,7 @@ function CompanyRow({
       >
         {STATE_CODES[company.state]}
       </span>
-      <div className="min-w-0 xl:self-end xl:pr-4 xl:pl-3.5">
+      <div className={`min-w-0 xl:self-end xl:pr-4 xl:pl-3.5 ${onRemove ? "" : "max-xl:pr-9"}`}>
         <Heading className="text-[1.0625rem] leading-6 font-semibold">
           {/* The link covers the whole row, so all of it can be tapped, and shows focus on all of it. */}
           <Link
@@ -133,13 +139,13 @@ function CompanyRow({
           <p className="text-muted">{countCompanies(sameNameCount)} have this exact name</p>
         )}
       </div>
-      <dl className="mt-1 flex min-[20rem]:col-start-2 flex-wrap items-center gap-y-1 xl:contents">
+      <dl className="row-start-2 mt-1 flex min-[20rem]:col-start-2 flex-wrap items-center gap-y-1 xl:contents">
         <Fact label="State" className="order-2 xl:col-start-3 xl:row-start-1">
           <Different when={differing.has("state")}>{company.state}</Different>
           <span className="xl:hidden">,&nbsp;</span>
         </Fact>
         <Fact label="Status" className="order-1 basis-full xl:col-start-4 xl:row-start-1">
-          <Different when={differing.has("status")}>
+          <Different ring when={differing.has("status")}>
             <StatusLabel status={company.status} />
           </Different>
         </Fact>
@@ -150,9 +156,7 @@ function CompanyRow({
           className="order-3 tabular-nums md:basis-3/5 xl:col-start-5 xl:row-start-1"
         >
           <span className="xl:hidden">
-            <Different afterLabel when={differing.has("year")}>
-              {company.incorporated.slice(0, 4)}
-            </Different>
+            <Different when={differing.has("year")}>{company.incorporated.slice(0, 4)}</Different>
           </span>
           <span className="hidden xl:inline">
             <Different when={isOtherDate}>{formatShortDate(company.incorporated)}</Different>
@@ -175,15 +179,32 @@ function CompanyRow({
           labelled
           className="order-5 text-muted tabular-nums xl:col-start-6 xl:row-start-1 xl:text-ink"
         >
-          <Different afterLabel when={differing.has("capital")}>
-            {formatCapital(company.paidUpCapitalInr)}
-          </Different>
+          <Different when={differing.has("capital")}>{formatCapital(company.paidUpCapitalInr)}</Different>
         </Fact>
       </dl>
+      {/* Both sit above the row's link, so pressing them never opens the company. */}
+      {onRemove ? (
+        <button
+          type="button"
+          data-remove
+          aria-label={`Remove ${company.name}, ${company.companyNumber}`}
+          onClick={() => onRemove(company)}
+          className="relative z-10 mt-1 -ml-3 min-h-11 justify-self-start rounded-xl px-3 font-semibold text-accent hover:bg-notice min-[20rem]:col-start-2 xl:col-start-7 xl:row-span-2 xl:row-start-1 xl:m-0 xl:self-center"
+        >
+          Remove
+        </button>
+      ) : (
+        <SaveButton
+          small
+          number={company.companyNumber}
+          name={company.name}
+          className="absolute top-1 right-1 xl:relative xl:inset-auto xl:col-start-7 xl:row-span-2 xl:row-start-1 xl:place-self-center"
+        />
+      )}
       <svg
         aria-hidden
         viewBox="0 0 8 14"
-        className="col-start-7 row-span-2 row-start-1 hidden w-2.25 self-center fill-none stroke-muted stroke-2 xl:block"
+        className="col-start-8 row-span-2 row-start-1 hidden w-2.25 self-center fill-none stroke-muted stroke-2 xl:block"
       >
         <path d="m1 1 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -204,6 +225,8 @@ interface CompanyListProps {
   showColumns?: boolean;
   /** Goes inside the frame, under the last company. */
   footer?: React.ReactNode;
+  /** For the Saved page: Remove takes the place of the bookmark. */
+  onRemove?: (company: Company) => void;
 }
 
 export function CompanyList({
@@ -214,6 +237,7 @@ export function CompanyList({
   headingLevel = 2,
   showColumns = true,
   footer,
+  onRemove,
 }: CompanyListProps) {
   const Title = headingLevel === 2 ? "h2" : "h3";
   return (
@@ -225,7 +249,7 @@ export function CompanyList({
         {showColumns && (
           <div
             aria-hidden
-            className={`hidden border-b border-line bg-head px-6 py-3 text-muted xl:grid ${COLUMNS}`}
+            className={`hidden border-b border-line bg-head px-6 py-3 text-muted xl:grid ${onRemove ? COLUMNS_WITH_REMOVE : COLUMNS}`}
           >
             <span className="col-span-2">Company</span>
             {["State", "Status", "Registered", "Paid-up capital"].map((c) => (
@@ -240,6 +264,7 @@ export function CompanyList({
               {...c}
               compareWith={compareWith}
               Heading={headingLevel === 2 ? "h3" : "h4"}
+              onRemove={onRemove}
             />
           ))}
         </ul>

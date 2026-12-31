@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackToSearch } from "../../../components/back-to-search";
-import { CompanyList } from "../../../components/company-list";
+import { CompanyList, differentStyle } from "../../../components/company-list";
 import { CompanyNumber } from "../../../components/company-number";
 import { CopyButton } from "../../../components/copy-button";
 import { pageWidth, titleStyle } from "../../../components/page-top";
+import { SaveButton } from "../../../components/save-button";
 import { StatusLabel } from "../../../components/status-label";
 import { getAllCompanies, getCompany, getRelated } from "../../../lib/companies/service";
 import type { Company, Status } from "../../../lib/companies/types";
@@ -104,6 +105,7 @@ export default async function CompanyPage({ params }: Props) {
           </p>
           <CopyButton what="number" text={company.companyNumber} />
           <CopyButton what="link" />
+          <SaveButton number={company.companyNumber} name={company.name} />
         </div>
 
         {sameNameCount > 1 && (
@@ -140,8 +142,8 @@ export default async function CompanyPage({ params }: Props) {
           ) : (
             <>
               <p className="mt-1">
-                <mark className="rounded-sm bg-pale px-1.5 text-ink">Highlighted</mark> details differ from{" "}
-                {company.name} in {company.state}.
+                <span className={differentStyle}>Underlined</span> details differ from {company.name} in{" "}
+                {company.state}.
               </p>
               {(
                 [

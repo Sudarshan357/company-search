@@ -22,27 +22,36 @@ function settle({ currentTarget: frame }: PointerEvent<HTMLElement>) {
   for (const name of ["--tilt-x", "--tilt-y", "--grow"]) frame.style.removeProperty(name);
 }
 
-/** Decoration only, so it has no words. `className` gives it a fixed size, so nothing jumps when it loads. */
-export function HeroPicture({ className }: { className: string }) {
+/**
+ * One theme's picture. The other theme's one is hidden, and browsers don't download a hidden picture
+ * that is lazy.
+ */
+function ThemePicture({ file, className }: { file: string; className: string }) {
   return (
-    <picture
-      data-picture
-      onPointerMove={tilt}
-      onPointerLeave={settle}
-      className={`hero-picture block ${className}`}
-    >
-      <source media="(max-width: 767px)" srcSet="/hero-companies-small.webp" />
+    <picture className={`hero-picture size-full ${className}`}>
+      <source media="(max-width: 767px)" srcSet={`/${file}-small.webp`} />
       <img
-        src="/hero-companies.webp"
-        srcSet="/hero-companies-small.webp 640w, /hero-companies.webp 1040w"
+        loading="lazy"
+        src={`/${file}.webp`}
+        srcSet={`/${file}-small.webp 640w, /${file}.webp 1040w`}
         sizes="472px"
         width={1040}
         height={705}
         alt=""
         // The search box should be ready before the picture. Its space is already kept.
         fetchPriority="low"
-        className="size-full object-contain dark:rounded-3xl dark:bg-picture dark:p-3"
+        className="size-full object-contain"
       />
     </picture>
+  );
+}
+
+/** Decoration only, so it has no words. `className` gives it a fixed size, so nothing jumps when it loads. */
+export function HeroPicture({ className }: { className: string }) {
+  return (
+    <div data-picture onPointerMove={tilt} onPointerLeave={settle} className={className}>
+      <ThemePicture file="hero-companies" className="block dark:hidden" />
+      <ThemePicture file="hero-companies-dark" className="hidden dark:block" />
+    </div>
   );
 }
