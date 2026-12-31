@@ -192,10 +192,12 @@ interface ResultsProps {
   onClear: () => void;
   onLimit: (limit: number) => void;
   onState: (state: State) => void;
+  /** Goes between the notice and the lists. */
+  stateButtons: React.ReactNode;
 }
 
 export function Results(props: ResultsProps) {
-  const { data, limit, hasFilters, onClear, onLimit, onState } = props;
+  const { data, limit, hasFilters, onClear, onLimit, onState, stateButtons } = props;
   switch (data.status) {
     case "no_match":
       if (data.startsWith) {
@@ -214,6 +216,7 @@ export function Results(props: ResultsProps) {
       return (
         <>
           <StateConflict data={data} onState={onState} />
+          <div className="mb-4 empty:hidden">{stateButtons}</div>
           <Message title="Nothing matches with these filters">
             <HiddenNote centered count={data.hiddenByFilters} noun="match" onClear={onClear} />
           </Message>
@@ -255,6 +258,7 @@ export function Results(props: ResultsProps) {
           )}
         </div>
       )}
+      {stateButtons}
       <ReadingNote data={data} />
       <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
       {groupMatches(data).map(({ title, type, companies }, i) => (

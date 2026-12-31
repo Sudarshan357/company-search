@@ -13,6 +13,8 @@ import { HomeStart } from "./home-start";
 import { Message } from "./message";
 import { pageWidth } from "./page-top";
 import { PAGE_SIZE, Results } from "./results";
+import { StateButtons } from "./state-buttons";
+import { useSameNameStates } from "./use-same-name-states";
 import { useSearch } from "./use-search";
 
 const STATES = Object.keys(STATE_CODES);
@@ -56,6 +58,7 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
   const [compact, setCompact] = useState(pageParams !== "");
   const input = useRef<HTMLInputElement>(null);
   const { view, retry } = useSearch({ text, state, status, limit });
+  const sameNameStates = useSameNameStates(view, state, status);
 
   const tooLong = text.trim().length > MAX_QUERY_LENGTH;
   useEffect(() => {
@@ -78,6 +81,10 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
 
   function searchFor(value: string) {
     setText(value);
+    setLimit(PAGE_SIZE);
+  }
+  function filterByState(value: string) {
+    setState(value);
     setLimit(PAGE_SIZE);
   }
   function clearFilters() {
@@ -179,10 +186,7 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
                 all="All states"
                 options={STATES}
                 value={state}
-                onChange={(v) => {
-                  setState(v);
-                  setLimit(PAGE_SIZE);
-                }}
+                onChange={filterByState}
               />
               <Filter
                 label="Status"
@@ -248,10 +252,8 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
               data={data}
               limit={limit}
               onClear={clearFilters}
-              onState={(next) => {
-                setState(next);
-                setLimit(PAGE_SIZE);
-              }}
+              onState={filterByState}
+              stateButtons={<StateButtons states={sameNameStates} selected={state} onState={filterByState} />}
               hasFilters={Boolean(state || status)}
               companies={companies}
               onExample={(example) => {
