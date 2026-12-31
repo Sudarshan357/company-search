@@ -58,37 +58,6 @@ html:not([data-theme="dark"]) .hero-picture img {
 form:has(#q:focus) .bar-glow {
   opacity: 1;
 }
-.bar-light {
-  position: absolute;
-  inset: 1px;
-  width: calc(100% - 2px);
-  height: calc(100% - 2px);
-  overflow: visible;
-  fill: none;
-  stroke: var(--color-running-light);
-  stroke-width: 2;
-  animation: bar-light 900ms linear both;
-}
-.bar-light rect {
-  width: 100%;
-  height: 100%;
-  rx: calc(1rem - 1px);
-}
-/* Moves the whole pattern once around, whatever the size of the bar. */
-@keyframes bar-light {
-  from {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-  10%,
-  80% {
-    opacity: 1;
-  }
-  to {
-    stroke-dashoffset: -100;
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .bar-glow {
     transition: none;

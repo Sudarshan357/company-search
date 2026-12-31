@@ -48,7 +48,6 @@
   --color-glow-gold: rgb(244 185 66 / 0.2);
   --color-glow-light: rgb(255 255 255 / 0.85);
   --color-glow-accent: rgb(15 85 99 / 0.2);
-  --color-running-light: #8fe3f0;
   --color-backdrop: rgb(6 24 28 / 0.5);
   --radius-card: 0.875rem;
   --shadow-box:
@@ -100,7 +99,6 @@
     --color-glow-gold: rgb(244 185 66 / 0.1);
     --color-glow-light: rgb(127 208 220 / 0.14);
     --color-glow-accent: transparent;
-    --color-running-light: #f2fdff;
     --color-backdrop: rgb(6 24 28 / 0.5);
     --shadow-box: 0 0 1.5rem rgb(127 208 220 / 0.14), 0 1rem 2rem rgb(0 0 0 / 0.3);
     --shadow-selected:
