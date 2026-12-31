@@ -18,7 +18,7 @@ describe("the notice above the results", () => {
     ["Yashodeep Agro", "5 companies are called “Yashodeep Agro”, with different endings"],
     ["Udayan Healthcare Limited", "2 companies have this exact name"],
     ["kaveria trading", "Showing results for “Kaveriya Trading”"],
-    ["U24354DL2019PTC133219", "No company has this number, showing the closest one"],
+    ["Vasundhra Chemicals U24354DL2019PTC133219", "No company has this number, showing the closest one"],
     ["Everline Foods", "This is an old name of 1 company"],
     ["Rangoliya Steels Private Limited", "This is an old name of 3 companies"],
     ["Everline Steels Private Limited", "1 company has this name today"],

@@ -5,6 +5,9 @@ import { LEGAL_WORDS, parseName } from "./normalize";
 /** Words people add around a name. None is used in a name in the list. */
 const FILLER = new Set(["the", "messrs", "messers", "ms", "co", "company", "companies", "and"]);
 
+/** Which office someone means says nothing about the name. The longest is tried first. */
+const OFFICE = new Set(["headoffice", "registeredoffice", "regdoffice", "branchoffice", "branch", "office"]);
+
 const STATES = [
   ...(Object.keys(STATE_CODES) as State[]).map((state) => ({ state, plain: state.toLowerCase().replace(" ", "") })),
   // The city, which people type for the state.
@@ -103,6 +106,13 @@ export function removeExtraWords(text: string, stateFirst = false): WithoutExtra
   }
   if (plainAt(0, 1) === "find") leaveOut(0, 1);
   if (plainAt(words.length - 2, 2) === "companydetails") leaveOut(words.length - 2, 2);
+
+  // Before the state is read, so "Telangana branch" ends in a state.
+  for (let i = 0; i < words.length; ) {
+    const size = [2, 1].find((n) => OFFICE.has(plainAt(i, n)));
+    if (size) leaveOut(i, size);
+    else i++;
+  }
 
   let state: State | null = null;
   for (let i = 0; i < (stateFirst ? 1 : words.length) && !state; i++) {

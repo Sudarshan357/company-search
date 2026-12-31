@@ -69,8 +69,10 @@ export type SearchStatus =
 export interface SearchResult {
   status: SearchStatus;
   matches: Match[];
-  /** Only on no_match, and only when the distinctive first word fits. */
+  /** Only on no_match, when the distinctive first word fits or the company number is close. */
   closest: ClosestName[];
+  /** On no_match: a real name whose every word is close to a typed one, as "Trading" is to "Traders". */
+  didYouMean: string | null;
   /** Set when only one letter was typed, as a capital. */
   startsWith: string | null;
   /** Matches (or closest names) that the state or status filter removed. */
@@ -176,6 +178,8 @@ interface NameSearch {
 
 interface NumberSearch {
   matches: Match[];
+  /** Companies with a number close to an unknown one. Suggestions, never matches. */
+  closest: ClosestName[];
   numberCheck: NumberCheck | null;
   stateCheck: StateCheck | null;
 }
@@ -268,7 +272,8 @@ function bestReason(q: Query, entry: Entry, allowTypos: boolean, legalGuess: Leg
   const found: [ReasonType | null, MatchedField][] = [
     [matchName(q, current, false, allowTypos, legalGuess), "name"],
     [old && matchName(q, old, true, allowTypos, legalGuess), "oldName"],
-    [matchNumber(q.number, company.companyNumber, allowTypos), "companyNumber"],
+    // A number that is only close is a suggestion, so it is never found here.
+    [matchNumber(q.number, company.companyNumber, false), "companyNumber"],
   ];
   let best: MatchReason | null = null;
   for (const [type, field] of found) {
@@ -363,6 +368,25 @@ export function createSearch(companies: readonly Company[]) {
       )
       .map((s) => s.closest);
   }
+
+  /** The name to offer when every typed word has a related one: "Kaveriya Traders" -> "Kaveriya Trading". */
+  function findDidYouMean(q: Query, closest: ClosestName[]): string | null {
+    const typed = q.base.split(" ");
+    if (typed.length < 2) return null;
+    const names = closest.map(({ company, viaOldName }) => parseName(viaOldName ? company.oldName! : company.name));
+    const fits = names.filter(({ base }) => {
+      const words = base.split(" ");
+      return words.length === typed.length && typed.slice(1).every((t, i) => isRelatedWord(t, words[i + 1]!));
+    });
+    const bases = new Set(fits.map((n) => n.base));
+    if (bases.size !== 1) return null;
+    return [...bases][0]!.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+  }
+
+  const closeToNumber = (number: string): ClosestName[] =>
+    entries
+      .filter((e) => matchNumber(number, e.company.companyNumber, true) === "misspelling")
+      .map(({ company, sameNameCount }) => ({ company, viaOldName: false, sameNameCount }));
 
   const browse = (filters: Filters): Match[] =>
     entries
@@ -602,6 +626,7 @@ export function createSearch(companies: readonly Company[]) {
           : null;
       const answer = (problem: NumberCheck["problem"] | null): NumberSearch => ({
         matches: certain,
+        closest: [],
         numberCheck: problem && { number, name: rest, problem },
         stateCheck,
       });
@@ -609,8 +634,11 @@ export function createSearch(companies: readonly Company[]) {
       if (!otherName) return answer("name_unconfirmed");
       return { ...answer("name_differs"), matches: withNameMatches(certain, rest, otherName) };
     }
+    // A number that is only close needs the right name beside it to count as a match.
+    const isConfirmed = found.length > 0 && hasName && nameFits;
     return {
-      matches: found.length > 0 && nameFits ? found : withNameMatches(found, rest, otherName),
+      matches: isConfirmed ? found : withNameMatches([], rest, otherName),
+      closest: found.map(({ company, sameNameCount }) => ({ company, viaOldName: false, sameNameCount })),
       numberCheck: { number, name: rest, problem: "not_found" },
       stateCheck: null,
     };
@@ -634,6 +662,7 @@ export function createSearch(companies: readonly Company[]) {
       status,
       matches: [],
       closest: [],
+      didYouMean: null,
       startsWith: null,
       hiddenByFilters: 0,
       exactNameCount: 0,
@@ -665,6 +694,12 @@ export function createSearch(companies: readonly Company[]) {
       });
     };
 
+    /** Nothing matched, so offer what is close, apart from the matches. */
+    const suggest = (all: ClosestName[], extra: Partial<SearchResult>) => {
+      const closest = all.filter((c) => passes(c.company, filters));
+      return result("no_match", { closest, hiddenByFilters: all.length - closest.length, ...extra });
+    };
+
     if (!text.trim()) {
       if (!filters.state && !filters.status) return result("empty");
       const matches = browse(filters);
@@ -678,8 +713,8 @@ export function createSearch(companies: readonly Company[]) {
 
     const { numbers, rest } = extractNumbers(text);
     if (numbers.length > 0) {
-      const { matches, numberCheck, stateCheck } = findByNumber(numbers, rest);
-      return answer(matches, { numberCheck, stateCheck });
+      const { matches, closest, numberCheck, stateCheck } = findByNumber(numbers, rest);
+      return matches.length > 0 ? answer(matches, { numberCheck, stateCheck }) : suggest(closest, { numberCheck });
     }
 
     let found = findByName(rest || text);
@@ -697,11 +732,15 @@ export function createSearch(companies: readonly Company[]) {
     if (matches.length === 0) {
       const isKnown = (typed: string) =>
         [...vocabulary].some((word) => startsOrMisspellsWord(typed, word, false));
-      const allClosest = findClosest(query);
-      const closest = allClosest.filter((c) => passes(c.company, filters));
-      return result("no_match", {
-        closest,
-        hiddenByFilters: allClosest.length - closest.length,
+      // Pieces of a company number with a slip in one: "U16488 TG 1997 PTC 10068".
+      const number = compact(rest || text);
+      const closeNumbers = closeToNumber(number);
+      if (closeNumbers.length > 0) {
+        return suggest(closeNumbers, { numberCheck: { number, name: "", problem: "not_found" } });
+      }
+      const closest = findClosest(query);
+      return suggest(closest, {
+        didYouMean: findDidYouMean(query, closest),
         unknownWords: query.base.split(" ").filter((w) => !isKnown(w)),
       });
     }

@@ -138,10 +138,10 @@ describe("names as people type them", () => {
     expect(matches[0]!.reason.message).toContain("Formerly Everline Foods Pvt Ltd");
   });
 
-  it("flags a mistyped company number as close, not exact", () => {
-    const { matches } = search("U24354DL2019PTC133219");
-    expect(matches).toHaveLength(1);
-    expect(matches[0]!.reason.type).toBe("misspelling");
+  it("only suggests the company when its number is mistyped", () => {
+    const { status, matches, closest } = search("U24354DL2019PTC133219");
+    expect({ status, matches }).toEqual({ status: "no_match", matches: [] });
+    expect(closest.map((c) => c.company.companyNumber)).toEqual(["U24354DL2019PTC133291"]);
   });
 });
 

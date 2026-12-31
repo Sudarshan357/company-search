@@ -140,7 +140,8 @@ describe("8. repeated letters", () => {
 
 describe("9. company number typos keep their messages", () => {
   it("does not call them spelling corrections", () => {
-    expect(notice("U24354DL2019PTC133219")?.title).toBe("No company has this number, showing the closest one");
-    expect(search("U24354DL2019PTC133219").correctedTo).toBeNull();
+    const q = "Vasundhra Chemicals U24354DL2019PTC133219";
+    expect(notice(q)?.title).toBe("No company has this number, showing the closest one");
+    expect(search(q).correctedTo).toBeNull();
   });
 });

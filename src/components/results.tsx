@@ -147,7 +147,7 @@ function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMo
   );
 }
 
-function NoMatch({ data, limit, companies, onClear, onLimit, onExample }: ResultsProps) {
+function NoMatch({ data, limit, companies, onClear, onLimit, onExample, onSuggestion }: ResultsProps) {
   // Suggestions are long shots, so show a few until asked for the rest.
   const showAll = limit > PAGE_SIZE;
   const closest = showAll ? data.closest : data.closest.slice(0, CLOSEST_SHOWN);
@@ -155,7 +155,24 @@ function NoMatch({ data, limit, companies, onClear, onLimit, onExample }: Result
   return (
     <>
       <Message title={`No company matches “${data.query}”`}>
-        <p>Type only the first word, try an old name, or use the 21-character company number.</p>
+        {data.didYouMean && (
+          <p className="mb-2 text-lg">
+            Did you mean{" "}
+            <button
+              type="button"
+              onClick={() => onSuggestion(data.didYouMean!)}
+              className="relative font-semibold text-accent underline underline-offset-4 after:absolute after:-inset-2.5"
+            >
+              {data.didYouMean}
+            </button>
+            ?
+          </p>
+        )}
+        {data.numberCheck ? (
+          <p>No company has this number. Check each letter and digit, or search by name.</p>
+        ) : (
+          <p>Type only the first word, try an old name, or use the 21-character company number.</p>
+        )}
         <HiddenNote centered count={data.hiddenByFilters} noun="close name" onClear={onClear} />
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-4">
           <Link href="/companies" prefetch={false} className={mainButtonStyle}>
@@ -189,6 +206,8 @@ interface ResultsProps {
   /** How many companies there are to browse. */
   companies: number;
   onExample: (text: string) => void;
+  /** Searches for a suggested name and keeps the filters. */
+  onSuggestion: (text: string) => void;
   onClear: () => void;
   onLimit: (limit: number) => void;
   onState: (state: State) => void;
