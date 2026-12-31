@@ -393,7 +393,8 @@ export function createSearch(companies: readonly Company[]) {
     for (const split of splitJoinedWords(text)) {
       const found = findChanged([split]);
       const parts = parseName(split.words.join(" ")).words;
-      if (found && parts.every((part) => found.query.words.includes(part))) return found;
+      const readsState = !split.state || found?.state === split.state;
+      if (found && readsState && parts.every((part) => found.query.words.includes(part))) return found;
     }
     return null;
   }
@@ -640,8 +641,11 @@ export function createSearch(companies: readonly Company[]) {
 
     let found = findByName(rest || text);
     if (typeof found === "string") return result(found);
-    // The last resort, so it can never change a search that finds something.
-    if (found.matches.length === 0) found = findSplit(rest || text) ?? found;
+    // A missing space must not change what is found, so the split text replaces a guess.
+    // Anything that fits as typed stays as it is.
+    if (found.matches.every((m) => m.reason.type === "misspelling")) {
+      found = findSplit(rest || text) ?? found;
+    }
     const { matches, query, searchedText, state, status, year, ignored } = found;
 
     if (matches.length === 0) {

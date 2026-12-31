@@ -1,6 +1,7 @@
+import { STATE_CODES, type State } from "../companies/types";
 import { editDistance, isCloseSpelling } from "./distance";
 import { startsOrMisspellsWord } from "./match-words";
-import { parseName } from "./normalize";
+import { LEGAL_WORDS, parseName } from "./normalize";
 
 /** Shorter pieces fit too many words by chance. */
 const MIN_PART = 3;
@@ -10,6 +11,25 @@ const MIN_UNFINISHED = 4;
 const MAX_WORD = 45;
 /** Splits kept at each step, best first. Real names need one or two. */
 const MAX_SPLITS = 5;
+
+/** Only full names, spelled right: a code such as "up" or "tn" could be part of any word. */
+const STATES = new Map(
+  (Object.keys(STATE_CODES) as State[]).flatMap((state) => {
+    const joined = state.toLowerCase().replace(" ", "");
+    return [
+      [joined, { state, spaced: state.toLowerCase() }],
+      [`in${joined}`, { state, spaced: `in ${state.toLowerCase()}` }],
+    ] as const;
+  }),
+);
+
+export interface SplitText {
+  text: string;
+  /** The parts that have to be in the company's name. */
+  words: string[];
+  /** A state that was joined to the name. */
+  state: State | null;
+}
 
 interface Split {
   parts: string[];
@@ -26,11 +46,11 @@ const bestFirst = (splits: Split[]) =>
  */
 export function createSplitter(vocabulary: ReadonlySet<string>) {
   const words = [...vocabulary];
-  const longest = Math.max(0, ...words.map((w) => w.length)) + 2;
+  const longest = Math.max(0, ...[...words, ...STATES.keys()].map((w) => w.length)) + 2;
 
   /** How far a part is from a real word, or null when it is not one. */
   function editsNeeded(part: string, isLast: boolean): number | null {
-    if (vocabulary.has(part)) return 0;
+    if (vocabulary.has(part) || STATES.has(part)) return 0;
     // "pvt" is right as it is, but "privat" is a slip.
     const [written] = parseName(part).words;
     if (vocabulary.has(written!)) return isCloseSpelling(part, written!) ? editDistance(part, written!) : 0;
@@ -45,6 +65,7 @@ export function createSplitter(vocabulary: ReadonlySet<string>) {
     if (word.length < MIN_PART * 2 || word.length > MAX_WORD) return [];
     // One word that is already understood needs no splitting.
     if (words.some((w) => startsOrMisspellsWord(word, w, false))) return [];
+    if (parseName(word).words.every((w) => LEGAL_WORDS.has(w))) return []; // "pvtltd"
     /** The best ways to split the first n letters. */
     const upTo: Split[][] = [[{ parts: [], edits: 0 }]];
     for (let end = 1; end <= word.length; end++) {
@@ -58,25 +79,31 @@ export function createSplitter(vocabulary: ReadonlySet<string>) {
       }
       upTo.push(bestFirst(found));
     }
-    return upTo[word.length]!;
+    return upTo[word.length]!.filter((s) => s.parts.length > 1);
   }
 
   /** The text with its joined words split, best guess first. Empty when no word can be. */
-  return function splitJoinedWords(text: string): { text: string; words: string[] }[] {
-    let guesses = [{ text: "", words: [] as string[] }];
+  return function splitJoinedWords(text: string): SplitText[] {
+    let guesses: SplitText[] = [{ text: "", words: [], state: null }];
+    let wasSplit = false;
     for (const piece of text.split(/([a-z]+)/i)) {
       const splits = splitWord(piece.toLowerCase());
-      guesses =
-        splits.length === 0
-          ? guesses.map((g) => ({ ...g, text: g.text + piece }))
-          : guesses
-              .flatMap((g) =>
-                splits.map(({ parts }) => ({
-                  text: g.text + parts.join(" "),
-                  words: [...g.words, ...parts],
-                })),
-              )
-              .slice(0, MAX_SPLITS);
+      // "yashodeepagro1985": the year was joined on too.
+      const gap = wasSplit && /^\d/.test(piece) ? " " : "";
+      if (piece) wasSplit = splits.length > 0;
+      if (splits.length === 0) {
+        guesses = guesses.map((g) => ({ ...g, text: g.text + gap + piece }));
+        continue;
+      }
+      guesses = guesses
+        .flatMap((g) =>
+          splits.map(({ parts }) => ({
+            text: g.text + parts.map((p) => STATES.get(p)?.spaced ?? p).join(" "),
+            words: [...g.words, ...parts.filter((p) => !STATES.has(p))],
+            state: parts.map((p) => STATES.get(p)?.state).find(Boolean) ?? g.state,
+          })),
+        )
+        .slice(0, MAX_SPLITS);
     }
     return guesses.filter((g) => g.words.length > 0);
   };

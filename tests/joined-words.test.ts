@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { parseCompaniesCsv } from "../src/lib/companies/parse-csv";
 import { noticeFor } from "../src/lib/notice";
 import { createSearch, type Filters } from "../src/lib/search";
+import { parseName } from "../src/lib/search/normalize";
 
-const search = createSearch(parseCompaniesCsv(readFileSync("companies.csv", "utf8")));
+const companies = parseCompaniesCsv(readFileSync("companies.csv", "utf8"));
+const search = createSearch(companies);
 const ids = (q: string) => search(q).matches.map((m) => m.company.companyNumber);
 const names = (q: string) =>
   search(q).matches.map((m) => (m.reason.field === "oldName" ? m.company.oldName : m.company.name));
@@ -76,18 +78,56 @@ describe("joined words that found nothing before", () => {
   });
 });
 
-describe("joined words that already worked", () => {
+describe("a missing space changes nothing but the message", () => {
   it.each([
-    ["vasundhraelectricals", 1, /^Vasundhra Electricals /],
-    ["manthanlogistics", 6, /^Manthan Logistics /],
-    ["manthanlogistic", 6, /^Manthan Logistics /],
-    ["mantanlogistics", 6, /^Manthan Logistics /],
-    ["everlinefoods", 1, /^Everline Foods /],
-    ["yashodeepagro delhi", 5, /^Yashodeep Agro /],
-  ])("%s: still %i", (q, count, name) => {
-    expect(names(q)).toHaveLength(count);
-    for (const n of names(q)) expect(n).toMatch(name);
+    ["vasundhraelectricals", "vasundhra electricals", 3],
+    ["manthanlogistics", "manthan logistics", 7],
+    ["manthanlogistic", "manthan logistic", 7],
+    ["mantanlogistics", "mantan logistics", 7],
+    ["everlinefoods", "everline foods", 1],
+    ["yashodeepagro delhi", "yashodeep agro delhi", null],
+    ["yashodeepagro1985", "yashodeep agro 1985", null],
+    ["manthan logisticspvtltd", "manthan logistics pvt ltd", null],
+    ["manthanlogistics pvtltd", "manthan logistics pvt ltd", null],
+    ["manthan logistics privatelimited", "manthan logistics private limited", null],
+    ["vasundhra electricalsindia", "vasundhra electricals india", null],
+  ])("%s = %s", (joined, spaced, count) => {
+    expect(ids(joined)).toEqual(ids(spaced));
+    expect(ids(joined).length).toBeGreaterThan(0);
+    if (count) expect(ids(joined)).toHaveLength(count);
+    for (const m of search(joined).matches) expect(m.reason.type).toBe("misspelling");
+    expect(notice(joined)?.title).toMatch(/^Showing results for/);
   });
+
+  it("holds for every name in the list, today's and old", () => {
+    const all = companies.flatMap((c) => (c.oldName ? [c.name, c.oldName] : [c.name]));
+    const bases = [...new Set(all.map((n) => parseName(n).base))].filter((b) => b.includes(" "));
+    expect(bases.length).toBeGreaterThan(300);
+    const different = bases.filter((b) => ids(b.replaceAll(" ", "")).join() !== ids(b).join());
+    expect(different).toEqual([]);
+  }, 30_000);
+});
+
+describe("a state joined to the name", () => {
+  it.each([
+    ["manthanlogisticstelangana", "manthan logistics telangana", "Telangana"],
+    ["yashodeepagrotamilnadu", "yashodeep agro tamil nadu", "Tamil Nadu"],
+    ["delhifoods", "delhi foods", "Delhi"],
+    ["foodsindelhi", "foods in delhi", "Delhi"],
+  ])("%s = %s", (joined, spaced, state) => {
+    expect(ids(joined)).toEqual(ids(spaced));
+    expect(ids(joined).length).toBeGreaterThan(0);
+    expect(search(joined).stateInText?.state).toBe(state);
+  });
+
+  it.each(["manthanlogisticstg", "manthanlogisticsup", "dlfoods", "foodsindl"])(
+    "%s: a two-letter code is not read as a state",
+    (q) => expect(search(q).stateInText).toBeNull(),
+  );
+
+  it.each(["zomatodelhi", "delhikerala", "zomatoindelhi"])("%s: no name, no companies", (q) =>
+    expect(search(q).matches).toEqual([]),
+  );
 });
 
 describe("a part that is not in the list finds nothing", () => {
