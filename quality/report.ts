@@ -2,11 +2,12 @@ import { readFileSync } from "node:fs";
 import { parseCompaniesCsv } from "../src/lib/companies/parse-csv";
 import type { Company } from "../src/lib/companies/types";
 import { createSearch } from "../src/lib/search";
+import { checkAiWritten, judge, readAiWritten } from "./ai-written";
 import { LIKELIHOODS, readHandWritten, TYPES, type Expectation } from "./expected";
 import { generateSearches } from "./generated";
 
 // npm run quality              measures the search and lists every failure
-// npm run quality -- --check   only shows what hand-written.txt expects; nothing is searched
+// npm run quality -- --check   only checks the expected answers against companies.csv; nothing is searched
 
 /** What the page shows before "Show more". */
 const FIRST_PAGE = 20;
@@ -14,6 +15,7 @@ const WANTED = 40;
 
 const companies = parseCompaniesCsv(readFileSync("companies.csv", "utf8"));
 const handWritten = readHandWritten(readFileSync("quality/hand-written.txt", "utf8"), companies);
+const aiWritten = readAiWritten(readFileSync("quality/ai-written-searches-expected.csv", "utf8"));
 const describe = (c: Company) =>
   `${c.companyNumber}  ${c.name}${c.oldName ? ` (formerly ${c.oldName})` : ""}, ${c.state}`;
 
@@ -25,6 +27,9 @@ if (process.argv.includes("--check")) {
     if (others > 0) console.log(`  also fine: ${others} more`);
   }
   console.log(`\n${handWritten.length} hand-written searches, all readable. The goal is at least ${WANTED}.`);
+  const doubts = checkAiWritten(aiWritten, companies);
+  console.log(`\n${aiWritten.length} AI-written searches, ${doubts.length} remarks about the expected answers`);
+  for (const doubt of doubts) console.log(`  ${doubt}`);
   process.exit();
 }
 
@@ -106,3 +111,17 @@ for (const likelihood of LIKELIHOODS) {
     for (const o of failed) console.log(`  ${o.query}  ->  ${o.problems.join("; ")}`);
   }
 }
+
+const judged = aiWritten.map((row) => judge(row, search(row.search)));
+const passed = judged.filter((o) => o.problems.length === 0);
+console.log(`
+AI-WRITTEN (${judged.length}, not written by real people, and not counted above)
+A search passes only if every expected company is shown, before all others, with old names below them.`);
+console.log(`passed ${share(passed.length, judged.length)}`);
+for (const variation of new Set(judged.map((o) => o.variation))) {
+  const own = judged.filter((o) => o.variation === variation);
+  console.log(`  ${variation.padEnd(38)}${share(own.filter((o) => o.problems.length === 0).length, own.length)}`);
+}
+for (const o of judged.filter((o) => o.viaClosest)) console.log(`  ${o.id} passed through "Closest names"`);
+console.log(`\nAI-WRITTEN FAILURES (${judged.length - passed.length} of ${judged.length})`);
+for (const o of judged.filter((o) => o.problems.length > 0)) console.log(`  ${o.id} ${o.search}  ->  ${o.problems.join("; ")}`);

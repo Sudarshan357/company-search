@@ -1,0 +1,70 @@
+id,search,variation,expected_first_company_name,companies_with_that_name,expected_first_company_numbers,old_name_matches_below,why
+Q001,Chandika Textiles Private Limited,Exact transcription,Chandika Textiles Private Limited,3,U63241UP2023PTC100000 U64234WB1998PTC181515 U48131KA2018PTC181652,,Typed name exists in the list
+Q002,Chandika Textiles Pvt Ltd,Legal suffix abbreviation,Chandika Textiles Private Limited,3,U63241UP2023PTC100000 U64234WB1998PTC181515 U48131KA2018PTC181652,,Typed name exists in the list
+Q003,Chandika Textile Private Limited,Singular/plural variation,Chandika Textiles Private Limited,3,U63241UP2023PTC100000 U64234WB1998PTC181515 U48131KA2018PTC181652,,Misspelling or variation of the target
+Q004,Chandika Textiles India Pvt Ltd,Legal suffix abbreviation,Chandika Textiles India Private Limited,2,U39395MH1999PTC101781 U70567UP2022PTC176720,,Typed name exists in the list
+Q005,Chandika Textile India Private Limited,Singular/plural variation,Chandika Textiles India Private Limited,2,U39395MH1999PTC101781 U70567UP2022PTC176720,,Misspelling or variation of the target
+Q006,Chandika Textiles Private Limited,Dropped distinguishing token,Chandika Textiles Private Limited,3,U63241UP2023PTC100000 U64234WB1998PTC181515 U48131KA2018PTC181652,,"Typed name is a different real company, so that one comes first"
+Q007,Blue Peak Software India Pvt Ltd,Word split + suffix abbreviation,Bluepeak Software India Private Limited,2,U33447KL1989PTC101507 U26831RJ2022PTC126441,,Misspelling or variation of the target
+Q008,Bluepeak Software India Private Limited,Exact transcription,Bluepeak Software India Private Limited,2,U33447KL1989PTC101507 U26831RJ2022PTC126441,,Typed name exists in the list
+Q009,Bluepeak Software Private Limited,Dropped distinguishing token,Bluepeak Software Private Limited,2,U50097TN2012PTC108357 U67635DL2004PTC157677,,"Typed name is a different real company, so that one comes first"
+Q010,Bluepeak Software Pvt Ltd,Legal suffix abbreviation,Bluepeak Software Private Limited,2,U50097TN2012PTC108357 U67635DL2004PTC157677,,Typed name exists in the list
+Q011,Blue Peak Software Private Limited,Word split,Bluepeak Software Private Limited,2,U50097TN2012PTC108357 U67635DL2004PTC157677,,Misspelling or variation of the target
+Q012,Bluepeak Software India Private Limited,Added distinguishing token,Bluepeak Software India Private Limited,2,U33447KL1989PTC101507 U26831RJ2022PTC126441,,"Typed name is a different real company, so that one comes first"
+Q013,Kaveriya Trading India Pvt Ltd,Legal suffix abbreviation,Kaveriya Trading India Private Limited,1,U63583TN2003PTC100274,,Typed name exists in the list
+Q014,Kaveria Trading India Private Limited,Phonetic spelling,Kaveriya Trading India Private Limited,1,U63583TN2003PTC100274,,Misspelling or variation of the target
+Q015,Kaveriya Trading Pvt Ltd,Dropped distinguishing token,Kaveriya Trading Private Limited,5,U34950MH2019PTC101370 U50182KA1985PTC129592 U36548UP1993PTC155348 U66002MH2011PTC161650 U80190KA2024PTC165760,,"Typed name is a different real company, so that one comes first"
+Q016,Kaveriya Trading Pvt Ltd,Legal suffix abbreviation,Kaveriya Trading Private Limited,5,U34950MH2019PTC101370 U50182KA1985PTC129592 U36548UP1993PTC155348 U66002MH2011PTC161650 U80190KA2024PTC165760,,Typed name exists in the list
+Q017,Kaveria Trading Private Limited,Phonetic spelling,Kaveriya Trading Private Limited,5,U34950MH2019PTC101370 U50182KA1985PTC129592 U36548UP1993PTC155348 U66002MH2011PTC161650 U80190KA2024PTC165760,,Misspelling or variation of the target
+Q018,Kaveriya Trading India Private Limited,Added distinguishing token,Kaveriya Trading India Private Limited,1,U63583TN2003PTC100274,,"Typed name is a different real company, so that one comes first"
+Q019,Sahyadriya Healthcare Pvt Ltd,Legal suffix abbreviation,Sahyadriya Healthcare Private Limited,3,U17981RJ2009PTC100822 U29020RJ1998PTC111234 U77904TG2017PTC148772,,Typed name exists in the list
+Q020,Sahyadri Healthcare Private Limited,Phonetic spelling,Sahyadriya Healthcare Private Limited,3,U17981RJ2009PTC100822 U29020RJ1998PTC111234 U77904TG2017PTC148772,,Misspelling or variation of the target
+Q021,Sahyadriya Health Care Private Limited,Word split,Sahyadriya Healthcare Private Limited,3,U17981RJ2009PTC100822 U29020RJ1998PTC111234 U77904TG2017PTC148772,,Misspelling or variation of the target
+Q022,Sahyadriya Logistics India Pvt Ltd,Legal suffix abbreviation,Sahyadriya Logistics India Private Limited,1,U20696TG2013PTC100959,,Typed name exists in the list
+Q023,Sahyadri Logistics India Private Limited,Phonetic spelling,Sahyadriya Logistics India Private Limited,1,U20696TG2013PTC100959,,Misspelling or variation of the target
+Q024,Sahyadriya Logistic India Pvt Ltd,Singular/plural variation,Sahyadriya Logistics India Private Limited,1,U20696TG2013PTC100959,,Misspelling or variation of the target
+Q025,Vasundhra Chemicals Pvt Ltd,Legal suffix abbreviation,Vasundhra Chemicals Private Limited,5,U49984TG2022PTC109316 U48857TN2005PTC112741 U24354DL2019PTC133291 U83597KA1990PTC155485 U84360KL2007PTC165897,,Typed name exists in the list
+Q026,Vasundhara Chemicals Private Limited,Phonetic spelling,Vasundhra Chemicals Private Limited,5,U49984TG2022PTC109316 U48857TN2005PTC112741 U24354DL2019PTC133291 U83597KA1990PTC155485 U84360KL2007PTC165897,,Misspelling or variation of the target
+Q027,Vasundhra Chemical Private Limited,Singular/plural variation,Vasundhra Chemicals Private Limited,5,U49984TG2022PTC109316 U48857TN2005PTC112741 U24354DL2019PTC133291 U83597KA1990PTC155485 U84360KL2007PTC165897,,Misspelling or variation of the target
+Q028,Vasundhra Agro Pvt Ltd,Legal suffix abbreviation,Vasundhra Agro Private Limited,2,U74772KA2005PTC106850 U40733RJ1986PTC180830,U22249TG2009PTC150005,Typed name exists in the list
+Q029,Vasundhara Agro Private Limited,Phonetic spelling,Vasundhra Agro Private Limited,2,U74772KA2005PTC106850 U40733RJ1986PTC180830,U22249TG2009PTC150005,Misspelling or variation of the target
+Q030,Vasundhra Agro India Limited,Added distinguishing token,Vasundhra Agro India Limited,1,U32382KA2017PLC106987,,"Typed name is a different real company, so that one comes first"
+Q031,Vasundhra Agro India Ltd,Legal suffix abbreviation,Vasundhra Agro India Limited,1,U32382KA2017PLC106987,,Typed name exists in the list
+Q032,Vasundhara Agro India Limited,Phonetic spelling,Vasundhra Agro India Limited,1,U32382KA2017PLC106987,,Misspelling or variation of the target
+Q033,Vasundhra Agro Private Limited,Dropped distinguishing token,Vasundhra Agro Private Limited,2,U74772KA2005PTC106850 U40733RJ1986PTC180830,U22249TG2009PTC150005,"Typed name is a different real company, so that one comes first"
+Q034,Tarangini Chemicals Ltd,Legal suffix abbreviation,Tarangini Chemicals Limited,2,U78103KL2005PLC104247 U77309DL1993PLC147676,,Typed name exists in the list
+Q035,Tarangini Chemical Limited,Singular/plural variation,Tarangini Chemicals Limited,2,U78103KL2005PLC104247 U77309DL1993PLC147676,,Misspelling or variation of the target
+Q036,Tarangini Chemicals India Private Limited,Added distinguishing token,Tarangini Chemicals (India) Private Limited,2,U63994GJ2001PTC120139 U73577KL2009PTC120961,,"Typed name is a different real company, so that one comes first"
+Q037,Tarangini Chemicals India Pvt Ltd,Bracket removal + suffix abbreviation,Tarangini Chemicals (India) Private Limited,2,U63994GJ2001PTC120139 U73577KL2009PTC120961,,Typed name exists in the list
+Q038,Tarangini Chemical (India) Private Limited,Singular/plural variation,Tarangini Chemicals (India) Private Limited,2,U63994GJ2001PTC120139 U73577KL2009PTC120961,,Misspelling or variation of the target
+Q039,Tarangini Chemicals Limited,Dropped distinguishing token,Tarangini Chemicals Limited,2,U78103KL2005PLC104247 U77309DL1993PLC147676,,"Typed name is a different real company, so that one comes first"
+Q040,Udayan Healthcare Ltd,Legal suffix abbreviation,Udayan Healthcare Limited,2,U42279DL2015PLC104384 U36867UP2001PLC136990,U86586MH2014PLC102740,Typed name exists in the list
+Q041,Udayan Health Care Limited,Word split,Udayan Healthcare Limited,2,U42279DL2015PLC104384 U36867UP2001PLC136990,U86586MH2014PLC102740,Misspelling or variation of the target
+Q042,Udayan Health-care Limited,Punctuation variation,Udayan Healthcare Limited,2,U42279DL2015PLC104384 U36867UP2001PLC136990,U86586MH2014PLC102740,Misspelling or variation of the target
+Q043,Udayan Infra Ltd,Legal suffix abbreviation,Udayan Infra Limited,1,U64183RJ1994PLC104521,,Typed name exists in the list
+Q044,Udayan Infrastructure Limited,Expanded sector token,Udayan Infra Limited,1,U64183RJ1994PLC104521,,Misspelling or variation of the target
+Q045,Udayan,Query truncation,21 different names,27,U42279DL2015PLC104384 U64183RJ1994PLC104521 U84444MH1986PTC107261 U56357KL2023PTC110001 U99971RJ1991PLC111508 U57887TG1997PTC111782 U55338UP1985PTC119865 U61216RJ2020PTC123838 U59778KL1992PTC131373 U36867UP2001PLC136990 U33701WB2020PTC143155 U35214WB2011PLC148361 U60065GJ2012PTC149868 U77644KL2022PTC152334 U31713TG2013PTC153841 U40932UP2011PTC157403 U71287TN1999PLC160554 U46920DL2013PLC165075 U97283DL1995PTC165349 U25735TG2009PTC167815 U52197KA2009PTC169048 U88539RJ1998PTC169322 U56766TG2018PTC170281 U22731TN2017PLC173569 U60232MH1985PTC174391 U80484KL2003PTC175076 U80286UP1986PTC179186,U86586MH2014PLC102740 U99973WB1988PLC103699 U52469TN2007PTC116303 U27749GJ2000PTC133565 U56965RJ2019PTC139456 U69134MH2015PTC163020 U41312GJ2012PTC172336,Any current Udayan company; list all
+Q046,Devgiri Textiles Pvt Ltd,Legal suffix abbreviation,Devgiri Textiles Private Limited,3,U93631MH2005PTC109864 U63084KA1992PTC113563 U93600GJ1999PTC133154,,Typed name exists in the list
+Q047,Devgiri Textile Private Limited,Singular/plural variation,Devgiri Textiles Private Limited,3,U93631MH2005PTC109864 U63084KA1992PTC113563 U93600GJ1999PTC133154,,Misspelling or variation of the target
+Q048,Devgiri Textiles India Limited,Added distinguishing token,Devgiri Textiles India Limited,1,U62601MH2000PLC118221,,"Typed name is a different real company, so that one comes first"
+Q049,Devgiri Textiles India Ltd,Legal suffix abbreviation,Devgiri Textiles India Limited,1,U62601MH2000PLC118221,,Typed name exists in the list
+Q050,Devgiri Textile India Limited,Singular/plural variation,Devgiri Textiles India Limited,1,U62601MH2000PLC118221,,Misspelling or variation of the target
+Q051,Devgiri Textiles Private Limited,Dropped distinguishing token,Devgiri Textiles Private Limited,3,U93631MH2005PTC109864 U63084KA1992PTC113563 U93600GJ1999PTC133154,,"Typed name is a different real company, so that one comes first"
+Q052,Zephyrus Electricals Pvt Ltd,Legal suffix abbreviation,Zephyrus Electricals Private Limited,2,U98362GJ2011PTC102877 U52013DL2011PTC154526,,Typed name exists in the list
+Q053,Zefyrus Electricals Private Limited,Phonetic spelling,Zephyrus Electricals Private Limited,2,U98362GJ2011PTC102877 U52013DL2011PTC154526,,Misspelling or variation of the target
+Q054,Zephyrus Electrical Private Limited,Singular/plural variation,Zephyrus Electricals Private Limited,2,U98362GJ2011PTC102877 U52013DL2011PTC154526,,Misspelling or variation of the target
+Q055,Zephyrus Electricals Ltd,Legal suffix abbreviation,Zephyrus Electricals Limited,1,U38706TN2009PLC115618,,Typed name exists in the list
+Q056,Zefyrus Electricals Limited,Phonetic spelling,Zephyrus Electricals Limited,1,U38706TN2009PLC115618,,Misspelling or variation of the target
+Q057,Zephyrus Electricals Private Limited,Changed legal suffix,Zephyrus Electricals Private Limited,2,U98362GJ2011PTC102877 U52013DL2011PTC154526,,"Typed name is a different real company, so that one comes first"
+Q058,Rangoliya Trading Ltd,Legal suffix abbreviation,Rangoliya Trading Limited,1,U99973WB1988PLC103699,,Typed name exists in the list
+Q059,Rangolia Trading Limited,Phonetic spelling,Rangoliya Trading Limited,1,U99973WB1988PLC103699,,Misspelling or variation of the target
+Q060,Rangoliya Trading India Private Limited,Added distinguishing token,Rangoliya Trading India Private Limited,1,U49858GJ1988PTC107672,,"Typed name is a different real company, so that one comes first"
+Q061,Rangoliya Trading India Pvt Ltd,Legal suffix abbreviation,Rangoliya Trading India Private Limited,1,U49858GJ1988PTC107672,,Typed name exists in the list
+Q062,Rangolia Trading India Private Limited,Phonetic spelling,Rangoliya Trading India Private Limited,1,U49858GJ1988PTC107672,,Misspelling or variation of the target
+Q063,Rangoliya Trading Limited,Dropped distinguishing token,Rangoliya Trading Limited,1,U99973WB1988PLC103699,,"Typed name is a different real company, so that one comes first"
+Q064,Quillon Agro India Pvt Ltd,Legal suffix abbreviation,Quillon Agro India Private Limited,2,U91543WB1991PTC100411 U63545DL2023PTC158499,,Typed name exists in the list
+Q065,Qwillon Agro India Private Limited,Phonetic spelling,Quillon Agro India Private Limited,2,U91543WB1991PTC100411 U63545DL2023PTC158499,,Misspelling or variation of the target
+Q066,Quillon Agriculture India Private Limited,Semantic expansion,Quillon Agro India Private Limited,2,U91543WB1991PTC100411 U63545DL2023PTC158499,,Misspelling or variation of the target
+Q067,Nilgirica Foods Ltd,Legal suffix abbreviation,Nilgirica Foods Limited,1,U85618WB2013PLC102466,,Typed name exists in the list
+Q068,Nilgirika Foods Limited,Phonetic spelling,Nilgirica Foods Limited,1,U85618WB2013PLC102466,,Misspelling or variation of the target
+Q069,Nilgiri Foods Ltd,Query shortening,Nilgirica Foods Limited,1,U85618WB2013PLC102466,,Misspelling or variation of the target
