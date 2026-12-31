@@ -18,6 +18,7 @@ const GROUP_TITLES: Record<ReasonType, string> = {
   partial: "Contains what you typed",
   misspelling: "Close spelling",
   fits_filters: "A to Z",
+  starts_with: "A to Z",
 };
 
 /** Matches per page. */
@@ -173,11 +174,18 @@ export function Results(props: ResultsProps) {
   const { data, limit, hasFilters, onClear, onLimit, onState } = props;
   switch (data.status) {
     case "no_match":
+      if (data.startsWith) {
+        return (
+          <Message
+            title={`No company name starts with ${data.startsWith}. Keep typing or try another letter.`}
+          />
+        );
+      }
       return <NoMatch {...props} />;
     case "no_searchable_text":
       return <Message title="Type a name in English letters, or a company number." />;
     case "too_general":
-      return <Message title="That’s too short or too common to search. Add the company’s own name." />;
+      return <Message title="Add the company’s own name to search." />;
     case "filtered_out":
       return (
         <>
@@ -191,6 +199,11 @@ export function Results(props: ResultsProps) {
 
   const notice = noticeFor(data);
   const isBrowsing = data.matches[0]?.reason.type === "fits_filters";
+  const foundText = data.startsWith
+    ? `${data.total === 1 ? "starts" : "start"} with ${data.startsWith}`
+    : isBrowsing
+      ? "in this list"
+      : "found";
   // The notice already counts these, so their rows need not repeat it.
   const nameHolders = data.exactNameCount || data.nameWithoutFormCount;
   const countedInNotice = (type: ReasonType, companies: ListedCompany[]) =>
@@ -207,7 +220,7 @@ export function Results(props: ResultsProps) {
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h2 className="text-xl font-semibold">
-            {countCompanies(data.total)} {isBrowsing ? "in this list" : "found"}
+            {countCompanies(data.total)} {foundText}
           </h2>
           {isBrowsing && hasFilters && (
             <button type="button" onClick={onClear} className={buttonStyle}>

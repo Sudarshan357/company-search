@@ -9,6 +9,7 @@ Many companies share a name: in this list of 600 made-up companies, 308 have exa
 - **Search** by current name, old name or company number, spelling mistakes included.
 - **Paste** a company number with or without the name around it. The page warns if the name and number belong to different companies.
 - **Filter** by state and status, or browse with a filter alone. The page says when a filter is hiding matches.
+- **List by letter:** typing one letter lists every company that starts with it.
 - **Say how sure it is**, for example "5 companies have this exact name" or "Showing results for **Kaveriya** Trading" when it corrected the spelling.
 - **Suggest, without pretending.** If nothing matches but the main word fits, it lists "Closest names (not a match)".
 - **Show each company on its own page**, with a number to copy, a link to share, and similar companies with the differences highlighted.
@@ -56,7 +57,7 @@ To change the data, edit `companies.csv` and rebuild. If a row is invalid, the b
 
 - **Ranking follows fixed rules, not a score.** The order is exact number, exact name, same name with another legal form, exact old name, partial match, close spelling. Anyone can explain why one result is above another.
 - **"Pvt Ltd" equals "Private Limited", but "Limited" does not.** They are different kinds of company.
-- **Spelling is forgiven only when nothing matches as typed,** and by one or two letters per word at most. Every word typed must fit.
+- **Spelling is forgiven only when nothing matches as typed,** and by one or two letters per word at most. Every word typed must fit. Words typed without a space ("vasundraelect") find the same companies as with the space, and every part must be a real word from the list.
 - **Extra words are dropped only when nothing matches with them,** and only known ones: a state, a status, a year, or words like "The", "find" and "company details". The page says what it left out.
 - **A typed state is a hint, not a filter.** Its companies come first and the rest stay below. If it disagrees with the State filter, the filter wins and the page says so. A state typed first ("Delhi Foods") counts as a state only when nothing matches the full text.
 - **A year typed after the name works the same way.** Companies registered that year come first. If both are typed, the state comes before the year.
