@@ -50,8 +50,8 @@ To change the data, edit `companies.csv` and build again. A bad row stops the bu
 
 ## Known limits
 
-- At most two letters in a word may be wrong, so `chsdik` finds nothing, though Chandika was probably meant.
 - A misspelt state joined to a name is not read: `manthanlogisticstelengana` finds nothing. With the spaces it works.
 - Words like "branch" are not ignored, so `Manthan Logistics, Telangana branch` only suggests the closest names.
 - A real but different word can count as a close spelling: `Chandra Textiles` finds Chandika Textiles, labelled as such.
+- A few unlisted names that look like a listed one are corrected to it, such as Sahara to Sahyadriya. The page always says no company matches what was typed.
 - Names must be in English letters, and the CSV has no dates for name changes.

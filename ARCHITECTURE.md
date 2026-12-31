@@ -26,6 +26,28 @@ Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts)
 
 **When step 4 finds nothing as typed,** the search tries again in a fixed order and says what it changed. It leaves out a state, status, year or words like "The" ([extra-words.ts](src/lib/search/extra-words.ts)), then forgives spelling, then reads a first word such as "Delhi" as a state, then shortens repeated letters. If there is still nothing, or only close spellings, it splits joined words such as "vasundraelect" ([split-words.ts](src/lib/search/split-words.ts)). Every part must then be in the name found, or be a full state name. Last of all, it corrects the first word if one company's first word is clearly the closest, so "vasunmdr" finds Vasundhra ([correct-first-word.ts](src/lib/search/correct-first-word.ts)).
 
+## Two-step search
+
+**Step 1: real matches.** The search first looks for names that fit without changing any spelling. They are listed in a fixed order: exact name, the same name without its ending, the same name with a different ending, the same for old names, then names that only contain the words. If anything is found, the search stops there, so a guess is never mixed in with real matches. Extra words such as "The" may be left out in this step. If a state or year was typed, its companies move to the top.
+
+**Step 2: guesses.** Only when step 1 finds nothing does the search forgive spelling and missing spaces, in the order described above. Everything found this way is marked `misspelling`, however well it fits after the correction.
+
+A company number follows the same idea: the number as typed first, then the closest number with at most two mistakes.
+
+**Why it is automatic.** Someone who mistypes a name should not have to notice the mistake, or press "Did you mean", to see the company. It is safe because it only happens when the other choice is an empty page, and because the page says so.
+
+**How the page tells the user:**
+
+| What happened | What the page says |
+|---|---|
+| Every result corrects to the same words | "Showing results for **Vasundhra**", with the corrected words in bold, then: No company matches "vasunmdr" as typed |
+| The results correct to different names, as with `kaveria t` | "No exact match, showing close spellings" |
+| The company number was close | "No company has this number, showing the closest one" |
+| The filters hide every result | "Nothing matches with these filters", and how many are hidden |
+| Step 2 finds nothing either | "No company matches" what was typed, sometimes with "Closest names (not a match)" |
+
+Corrected names are listed under the heading "Close spelling", never "Exact name".
+
 ## What could go wrong
 
 | Problem | What handles it |
@@ -113,5 +135,7 @@ The page and the API's request and response could stay much as they are. The sea
 | `kaveripackaging` | Finds Kaveriya Packaging as a close spelling | The page labels it, but "Kaveri" could be another company |
 | `Chandra Textiles` | Finds Chandika Textiles as a close spelling | "Chandra" is a real word, but one that is not in the list |
 | `Manthan Logistics, Telangana branch` | No match, only the closest names | Ignoring more words risks dropping part of a real name |
+
+A few unlisted names that look like a listed one are corrected to it, such as Sahara to Sahyadriya. The page always says no company matches what was typed.
 
 Names must be typed in English letters. The CSV has no dates for name changes, so the page can say "Formerly X" but not when.
