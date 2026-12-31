@@ -56,7 +56,7 @@ To change the data, edit `companies.csv` and rebuild. If a row is invalid, the b
 
 - **Ranking follows fixed rules, not a score.** The order is exact number, exact name, same name with another legal form, exact old name, partial match, close spelling. Anyone can explain why one result is above another.
 - **"Pvt Ltd" equals "Private Limited", but "Limited" does not.** They are different kinds of company.
-- **Spelling is forgiven only when nothing matches as typed,** and by one or two letters per word at most. Every word typed must fit.
+- **Spelling is forgiven only when nothing matches as typed,** and by one or two letters per word at most. Every word typed must fit. If still nothing matches, words typed without a space are split ("vasundraelect"), and every part must be a real word from the list.
 - **Extra words are dropped only when nothing matches with them,** and only known ones: a state, a status, a year, or words like "The", "find" and "company details". The page says what it left out.
 - **A typed state is a hint, not a filter.** Its companies come first and the rest stay below. If it disagrees with the State filter, the filter wins and the page says so. A state typed first ("Delhi Foods") counts as a state only when nothing matches the full text.
 - **A year typed after the name works the same way.** Companies registered that year come first. If both are typed, the state comes before the year.

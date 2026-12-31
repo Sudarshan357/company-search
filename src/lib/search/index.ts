@@ -14,6 +14,7 @@ import { findMentions } from "./name-mentions";
 import { MAX_QUERY_LENGTH } from "./limits";
 import { compact, LEGAL_WORDS, parseName, type ParsedName } from "./normalize";
 import { shortenRepeats } from "./repeated-letters";
+import { createSplitter } from "./split-words";
 
 /** Best first. This order is the ranking. */
 export const REASON_ORDER = [
@@ -165,8 +166,8 @@ interface NameSearch {
   status: Status | null;
   year: string | null;
   ignored: string[];
-  /** Words that had a repeated letter shortened, after shortening. */
-  shortened: string[];
+  /** Words that were changed to find anything: repeated letters shortened, joined words split. */
+  changed: string[];
 }
 
 interface NumberSearch {
@@ -289,6 +290,8 @@ export function createSearch(companies: readonly Company[]) {
   }));
   const vocabulary = new Set(entries.flatMap((e) => [...e.current.words, ...(e.old?.words ?? [])]));
 
+  const splitJoinedWords = createSplitter(vocabulary);
+
   const allNames = entries.flatMap((e) => (e.old ? [e.current, e.old] : [e.current]));
   const allBases = [...new Set(allNames.map((n) => n.base))].map((base) => base.split(" "));
 
@@ -366,8 +369,13 @@ export function createSearch(companies: readonly Company[]) {
   function findByName(text: string): NameSearch | SearchStatus {
     const asTyped = findSpelled(text);
     if (typeof asTyped === "string" || asTyped.matches.length > 0) return asTyped;
-    for (const { text: shorter, words } of shortenRepeats(text)) {
-      const found = findSpelled(shorter);
+    return findChanged(shortenRepeats(text)) ?? asTyped;
+  }
+
+  /** The first of these rewritten texts that finds a name. */
+  function findChanged(rewritten: { text: string; words: string[] }[]): NameSearch | null {
+    for (const { text, words } of rewritten) {
+      const found = findSpelled(text);
       if (typeof found === "string" || found.matches.length === 0 || found.searchedText === "") continue;
       // However well it fits now, it was not typed that way.
       const matches = found.matches.map((m): Match => {
@@ -375,13 +383,23 @@ export function createSearch(companies: readonly Company[]) {
         const message = messageFor("misspelling", field, m.company);
         return { ...m, reason: { type: "misspelling", field, message } };
       });
-      return { ...found, matches, shortened: words };
+      return { ...found, matches, changed: words };
     }
-    return asTyped;
+    return null;
+  }
+
+  /** Every part has to be in the name, so "ramanthan" is never taken for Rajasthan. */
+  function findSplit(text: string): NameSearch | null {
+    for (const split of splitJoinedWords(text)) {
+      const found = findChanged([split]);
+      const parts = parseName(split.words.join(" ")).words;
+      if (found && parts.every((part) => found.query.words.includes(part))) return found;
+    }
+    return null;
   }
 
   /** The words every result corrects to, or null when they differ. */
-  function findCorrection({ matches, query, shortened }: NameSearch): Correction | null {
+  function findCorrection({ matches, query, changed }: NameSearch): Correction | null {
     const isSpelling = ({ reason }: Match) =>
       reason.type === "misspelling" && reason.field !== "companyNumber";
     if (matches.length === 0 || !matches.every(isSpelling)) return null;
@@ -399,7 +417,7 @@ export function createSearch(companies: readonly Company[]) {
         .map((i): CorrectedWord => {
           const word = name.words[i]!;
           const typedRight = typed.some(
-            (t) => (fit.respaced ? word === t : word.startsWith(t)) && !shortened.includes(t),
+            (t) => (fit.respaced ? word === t : word.startsWith(t)) && !changed.includes(t),
           );
           return { text: display[i]!, corrected: !typedRight };
         });
@@ -431,7 +449,7 @@ export function createSearch(companies: readonly Company[]) {
     if (!extras.state || query.base.length < 2) return found;
     for (const allowTypos of [false, true]) {
       const matches = findAll(query, extras.text, allowTypos);
-      if (matches.length > 0) return { ...extras, matches, searchedText: extras.text, query, shortened: [] };
+      if (matches.length > 0) return { ...extras, matches, searchedText: extras.text, query, changed: [] };
     }
     return found;
   }
@@ -458,13 +476,13 @@ export function createSearch(companies: readonly Company[]) {
           status: null,
           year: null,
           ignored: [],
-          shortened: [],
+          changed: [],
         };
       }
       if (!hasExtras || trimmed.base.length < 2) continue;
       const looser = findAll(trimmed, extras.text, allowTypos);
       if (looser.length > 0) {
-        return { ...extras, matches: looser, searchedText: extras.text, query: trimmed, shortened: [] };
+        return { ...extras, matches: looser, searchedText: extras.text, query: trimmed, changed: [] };
       }
     }
     if (trimmed.base.length < 2) {
@@ -472,7 +490,7 @@ export function createSearch(companies: readonly Company[]) {
         // Only a status or year was typed ("Active"), so there was no name to find.
         const hasOther = extras.status !== null || /\d/.test(text);
         return hasOther
-          ? { ...extras, matches: [], searchedText: text, query: typed, shortened: [] }
+          ? { ...extras, matches: [], searchedText: text, query: typed, changed: [] }
           : "too_general";
       }
       return {
@@ -480,10 +498,10 @@ export function createSearch(companies: readonly Company[]) {
         matches: browse({ state: extras.state }),
         searchedText: "",
         query: trimmed,
-        shortened: [],
+        changed: [],
       };
     }
-    return { ...extras, matches: [], searchedText: extras.text, query: trimmed, shortened: [] };
+    return { ...extras, matches: [], searchedText: extras.text, query: trimmed, changed: [] };
   }
 
   /** Is this text the company's name today, its old name, or neither? */
@@ -620,8 +638,10 @@ export function createSearch(companies: readonly Company[]) {
       return answer(matches, { numberCheck, stateCheck });
     }
 
-    const found = findByName(rest || text);
+    let found = findByName(rest || text);
     if (typeof found === "string") return result(found);
+    // The last resort, so it can never change a search that finds something.
+    if (found.matches.length === 0) found = findSplit(rest || text) ?? found;
     const { matches, query, searchedText, state, status, year, ignored } = found;
 
     if (matches.length === 0) {
