@@ -18,7 +18,7 @@ describe("6. spelling corrected to one name", () => {
   it("Udaan: says when it is an old name for only some of the results", () => {
     expect(notice("Udaan")).toMatchObject({
       title: "Showing results for “Udayan”",
-      detail: "No company matches “Udaan” as typed. For some of these, it is an old name.",
+      detail: "No company matches “Udaan” as typed. Some of these companies used this name before.",
     });
     expect(bold("Udaan")).toEqual(["Udayan"]);
   });
@@ -69,7 +69,7 @@ describe("6. spelling corrected to one name", () => {
     expect(fields).toEqual(new Set(["name", "oldName"]));
     expect(notice("arohan foods")).toMatchObject({
       title: "Showing results for “Aarohan Foods”",
-      detail: "No company matches “arohan foods” as typed. For some of these, it is an old name.",
+      detail: "No company matches “arohan foods” as typed. Some of these companies used this name before.",
     });
   });
 

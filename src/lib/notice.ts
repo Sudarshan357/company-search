@@ -114,7 +114,7 @@ function mainNotice(r: SearchResponse): Notice | null {
     const asTyped = `No company matches “${r.query}” as typed.`;
     const old = {
       all: ` “${name}” is an old name.`,
-      some: " For some of these, it is an old name.",
+      some: " Some of these companies used this name before.",
       none: "",
     }[oldName];
     return { title: `${CORRECTED_TITLE} “${name}”`, detail: asTyped + old, corrected: words };
