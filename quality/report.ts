@@ -11,7 +11,6 @@ import { generateSearches } from "./generated";
 
 /** What the page shows before "Show more". */
 const FIRST_PAGE = 20;
-const WANTED = 40;
 
 const companies = parseCompaniesCsv(readFileSync("companies.csv", "utf8"));
 const handWritten = readHandWritten(readFileSync("quality/hand-written.txt", "utf8"), companies);
@@ -26,7 +25,7 @@ if (process.argv.includes("--check")) {
     console.log(right.size > 0 ? [...right].map((c) => `  ${describe(c)}`).join("\n") : "  nothing");
     if (others > 0) console.log(`  also fine: ${others} more`);
   }
-  console.log(`\n${handWritten.length} hand-written searches, all readable. The goal is at least ${WANTED}.`);
+  console.log(`\n${handWritten.length} hand-written searches, all readable.`);
   const doubts = checkAiWritten(aiWritten, companies);
   console.log(`\n${aiWritten.length} AI-written searches, ${doubts.length} remarks about the expected answers`);
   for (const doubt of doubts) console.log(`  ${doubt}`);
@@ -94,11 +93,11 @@ function table(title: string, outcomes: Outcome[]) {
 const outcomes = [...handWritten, ...generateSearches(companies)].map(run);
 const byHand = outcomes.filter((o) => o.source === "hand-written");
 const generated = outcomes.filter((o) => o.source !== "hand-written");
-table(`HAND-WRITTEN (${byHand.length} of at least ${WANTED})`, byHand);
+table(`HAND-WRITTEN (${byHand.length})`, byHand);
 table(`GENERATED (${generated.length})`, generated);
 console.log(`
 "Right" needs every right company on the first page, so identical names count only when all are shown.
-For no-match, "right" means nothing was shown.`);
+When nothing should match, as with an unknown company number, "right" means nothing was shown.`);
 
 const failures = outcomes.filter((o) => o.problems.length > 0);
 console.log(`\nFAILURES (${failures.length} of ${outcomes.length})`);

@@ -92,7 +92,8 @@ export function generateSearches(companies: Company[]): Expectation[] {
   rule("number with one wrong digit", "company number", "medium", companies, (c, seed) => {
     const at = 15 + (seed % 6);
     const wrong = (Number(c.companyNumber[at]) + 5) % 10;
-    return { query: c.companyNumber.slice(0, at) + wrong + c.companyNumber.slice(at + 1), right: [c] };
+    // Nobody has this number. The close one is only suggested: see tests/suggestions.test.ts.
+    return { query: c.companyNumber.slice(0, at) + wrong + c.companyNumber.slice(at + 1), right: [] };
   });
 
   const misspell = (edit: (words: string[], seed: number) => string[]) =>

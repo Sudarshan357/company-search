@@ -308,6 +308,7 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
                 clearFilters();
                 searchFor(example);
               }}
+              onSuggestion={searchFor}
               onLimit={(next) => {
                 // While a new search loads, these buttons still belong to the old one.
                 if (data.query === text.trim()) setLimit(next);
