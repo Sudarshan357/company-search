@@ -3,6 +3,9 @@
 @import "./opening.css";
 @import "./bookmark.css";
 
+/* The saved AI chats are full of code, and none of it belongs in the styles. */
+@source not "../../ai-chats";
+
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
