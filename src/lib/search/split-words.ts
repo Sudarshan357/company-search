@@ -61,10 +61,17 @@ export function createSplitter(vocabulary: ReadonlySet<string>) {
     return words.some((w) => !w.startsWith(part) && startsOrMisspellsWord(part, w, false)) ? 0 : null;
   }
 
-  function splitWord(word: string): Split[] {
+  const isKnown = (word: string) =>
+    word.length >= MIN_PART && words.some((w) => startsOrMisspellsWord(word, w, false));
+
+  function splitWord(word: string, beforeYear: boolean): Split[] {
+    // "agro1985", "delhi2015" and "indelhi" only miss a space beside a year or "in".
+    if (STATES.get(word)?.spaced.startsWith("in ") || (beforeYear && (STATES.has(word) || isKnown(word)))) {
+      return [{ parts: [word], edits: 0 }];
+    }
     if (word.length < MIN_PART * 2 || word.length > MAX_WORD) return [];
     // One word that is already understood needs no splitting.
-    if (words.some((w) => startsOrMisspellsWord(word, w, false))) return [];
+    if (isKnown(word)) return [];
     if (parseName(word).words.every((w) => LEGAL_WORDS.has(w))) return []; // "pvtltd"
     /** The best ways to split the first n letters. */
     const upTo: Split[][] = [[{ parts: [], edits: 0 }]];
@@ -86,10 +93,11 @@ export function createSplitter(vocabulary: ReadonlySet<string>) {
   return function splitJoinedWords(text: string): SplitText[] {
     let guesses: SplitText[] = [{ text: "", words: [], state: null }];
     let wasSplit = false;
-    for (const piece of text.split(/([a-z]+)/i)) {
-      const splits = splitWord(piece.toLowerCase());
-      // "yashodeepagro1985": the year was joined on too.
-      const gap = wasSplit && /^\d/.test(piece) ? " " : "";
+    const pieces = text.split(/([a-z]+)/i);
+    const isYear = (piece = "") => /^(19|20)\d\d(?!\d)/.test(piece);
+    for (const [i, piece] of pieces.entries()) {
+      const splits = splitWord(piece.toLowerCase(), isYear(pieces[i + 1]));
+      const gap = wasSplit && isYear(piece) ? " " : "";
       if (piece) wasSplit = splits.length > 0;
       if (splits.length === 0) {
         guesses = guesses.map((g) => ({ ...g, text: g.text + gap + piece }));
@@ -105,6 +113,6 @@ export function createSplitter(vocabulary: ReadonlySet<string>) {
         )
         .slice(0, MAX_SPLITS);
     }
-    return guesses.filter((g) => g.words.length > 0);
+    return guesses.filter((g) => g.words.length > 0 || g.state);
   };
 }

@@ -111,6 +111,31 @@ describe("a missing space changes nothing but the message", () => {
   });
 });
 
+describe("a missing space beside a state or a year", () => {
+  it.each([
+    ["fods indelhi", "foods in delhi"],
+    ["textiles inkerala", "textiles in kerala"],
+    ["steelsgujarat", "steels gujarat"],
+    ["yashodeep agro1985", "yashodeep agro 1985"],
+    ["yashodeepagro delhi2015", "yashodeep agro delhi 2015"],
+    ["yashodeep agro indelhi2015", "yashodeep agro in delhi 2015"],
+    ["man than logistics", "manthan logistics"],
+    ["foods in dehli", "foods in delhi"],
+    ["textiles karnatka", "textiles karnataka"],
+    ["steels gujrat", "steels gujarat"],
+  ])("%s = %s", (typed, right) => {
+    expect(ids(typed)).toEqual(ids(right));
+    expect(ids(typed).length).toBeGreaterThan(0);
+    expect(search(typed).stateInText).toEqual(search(right).stateInText);
+    expect(search(typed).yearInText).toEqual(search(right).yearInText);
+  });
+
+  it.each(["zomato indelhi", "zomato1985", "zomato delhi2015", "yashodeep agro198", "yashodeep agro19855"])(
+    "%s: no companies",
+    (q) => expect(search(q).matches).toEqual([]),
+  );
+});
+
 describe("a state joined to the name", () => {
   it.each([
     ["manthanlogisticstelangana", "manthan logistics telangana", "Telangana"],
