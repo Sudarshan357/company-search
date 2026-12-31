@@ -11,7 +11,8 @@ Built for FileSure's take-home project ([the brief](PS.md)). The 600 companies i
 - **Search** by name, old name or company number. Spelling mistakes, missing spaces and pasted text are fine.
 - **Narrow down** with a state or year typed after the name, or with the filters. The page says when a filter hides matches.
 - **Say how sure it is:** "5 companies have this exact name", or "Showing results for **Kaveriya** Trading" when it corrected the spelling.
-- **Compare** on each company's page: similar companies are listed with the differences highlighted.
+- **Compare** on each company's page: similar companies are listed with the differences underlined.
+- **Saved companies:** bookmark any company and find it again on the Saved page. Only the company numbers are kept, in your own browser, so they don't follow you to another device.
 
 | Try | What it shows |
 |---|---|
@@ -50,6 +51,7 @@ To change the data, edit `companies.csv` and build again. A bad row stops the bu
 
 ## Known limits
 
+- The search is quick for up to about 5,000 companies. Above that, misspelt and unknown names get too slow. [ARCHITECTURE.md](ARCHITECTURE.md#how-far-this-design-goes) has the measurements and what to change first.
 - A misspelt state joined to a name is not read: `manthanlogisticstelengana` finds nothing. With the spaces it works.
 - Words like "branch" are not ignored, so `Manthan Logistics, Telangana branch` only suggests the closest names.
 - A real but different word can count as a close spelling: `Chandra Textiles` finds Chandika Textiles, labelled as such.
