@@ -23,8 +23,10 @@ export function getRelated(company: Company) {
 
 export const getAllCompanies = (): readonly Company[] => companies;
 
+let sorted: Company[] | undefined;
+
 /** The home page sends only these, so it stays small. The rest load when asked for. */
-export const getFirstCompanies = (count: number) => aToZ(companies).slice(0, count);
+export const getFirstCompanies = (count: number) => (sorted ??= aToZ(companies)).slice(0, count);
 
 /** For the home page, so the numbers always match the data. */
 export const getStats = () => ({
