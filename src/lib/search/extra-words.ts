@@ -3,7 +3,7 @@ import { isCloseSpelling } from "./distance";
 import { LEGAL_WORDS, parseName } from "./normalize";
 
 /** Words people add around a name. None is used in a name in the list. */
-const FILLER = new Set(["the", "messrs", "ms", "co", "company", "companies", "and"]);
+const FILLER = new Set(["the", "messrs", "messers", "ms", "co", "company", "companies", "and"]);
 
 const STATES = [
   ...(Object.keys(STATE_CODES) as State[]).map((state) => ({ state, plain: state.toLowerCase().replace(" ", "") })),
