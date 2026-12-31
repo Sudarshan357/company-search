@@ -27,6 +27,7 @@ export const REASON_ORDER = [
   "partial",
   "misspelling",
   "fits_filters",
+  "starts_with",
 ] as const;
 
 export type ReasonType = (typeof REASON_ORDER)[number];
@@ -69,6 +70,8 @@ export interface SearchResult {
   matches: Match[];
   /** Only on no_match, and only when the distinctive first word fits. */
   closest: ClosestName[];
+  /** Set when only one letter was typed, as a capital. */
+  startsWith: string | null;
   /** Matches (or closest names) that the state or status filter removed. */
   hiddenByFilters: number;
   /** Companies whose current name is exactly what was typed, before filters. */
@@ -365,6 +368,15 @@ export function createSearch(companies: readonly Company[]) {
         reason: { type: "fits_filters", field: null, message: "Fits your filters" },
       }));
 
+  /** Names in use today only, so the list reads like an index. */
+  const browseLetter = (letter: string): Match[] =>
+    browse({})
+      .filter((m) => m.company.name.toUpperCase().startsWith(letter))
+      .map((m) => ({
+        ...m,
+        reason: { type: "starts_with", field: "name", message: `Starts with ${letter}` },
+      }));
+
   /** Before filters. Returns a status when the text has nothing to search for. */
   function findByName(text: string): NameSearch | SearchStatus {
     const asTyped = findSpelled(text);
@@ -596,6 +608,7 @@ export function createSearch(companies: readonly Company[]) {
       status,
       matches: [],
       closest: [],
+      startsWith: null,
       hiddenByFilters: 0,
       exactNameCount: 0,
       nameWithoutFormCount: 0,
@@ -632,6 +645,10 @@ export function createSearch(companies: readonly Company[]) {
       return result(matches.length > 0 ? "ok" : "no_match", { matches });
     }
     if (text.length > MAX_QUERY_LENGTH) return result("too_long");
+    if (/^[a-z]$/i.test(text.trim())) {
+      const letter = text.trim().toUpperCase();
+      return answer(browseLetter(letter), { startsWith: letter, searchedText: letter });
+    }
 
     const { numbers, rest } = extractNumbers(text);
     if (numbers.length > 0) {
