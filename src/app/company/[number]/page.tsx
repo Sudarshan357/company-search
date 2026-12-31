@@ -94,8 +94,8 @@ export default async function CompanyPage({ params }: Props) {
         <p className="mr-3 w-full text-lg md:w-auto">
           <CompanyNumber number={company.companyNumber} />
         </p>
-        <CopyButton text={company.companyNumber} label="Copy number" done="Number copied" />
-        <CopyButton label="Copy link" done="Link copied" />
+        <CopyButton what="number" text={company.companyNumber} />
+        <CopyButton what="link" />
       </div>
 
       {sameNameCount > 1 && (

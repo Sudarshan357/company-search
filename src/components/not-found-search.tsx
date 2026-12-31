@@ -42,7 +42,7 @@ export function NotFoundSearch({ isCompany }: { isCompany: boolean }) {
           />
           <button
             type="submit"
-            className="h-16 shrink-0 rounded-md bg-accent px-8 text-lg font-semibold text-white hover:bg-ink"
+            className="h-16 shrink-0 rounded-xl bg-accent px-8 text-lg font-semibold text-white hover:bg-ink"
           >
             Search
           </button>

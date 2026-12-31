@@ -170,7 +170,7 @@ export function SearchPage({ companies, states }: { companies: number; states: n
                     searchFor("");
                     input.current?.focus();
                   }}
-                  className="absolute inset-y-2 right-1.5 min-w-14 rounded-sm px-2.5 font-semibold text-accent [--focus:var(--color-accent)] hover:bg-notice focus-visible:-outline-offset-3"
+                  className="absolute inset-y-2 right-1.5 min-w-14 rounded-xl px-2.5 font-semibold text-accent [--focus:var(--color-accent)] hover:bg-notice focus-visible:-outline-offset-3"
                 >
                   Clear
                 </button>
