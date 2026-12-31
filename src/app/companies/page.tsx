@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackToHome } from "../../components/back-to-home";
 import { BackToSearch } from "../../components/back-to-search";
 import { CompanyList } from "../../components/company-list";
 import { aToZ } from "../../lib/companies/a-to-z";
@@ -17,7 +18,10 @@ export default function AllCompaniesPage() {
   return (
     <main>
       <div className={`${pageWidth} pt-3 pb-12 md:pt-6`}>
-        <BackToSearch />
+        <div className="flex flex-wrap gap-x-6">
+          <BackToHome />
+          <BackToSearch onlyResults />
+        </div>
         <h1 className={`mt-2 ${titleStyle}`}>All {companies.length} companies</h1>
         {letters.map((letter, i) => (
           <CompanyList

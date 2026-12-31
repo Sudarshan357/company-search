@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { STATE_CODES, STATUSES, type Company } from "../lib/companies/types";
 import { recallLimit, rememberLimit, rememberPageParams, toPageParams } from "../lib/last-search";
 import { MAX_QUERY_LENGTH } from "../lib/search/limits";
+import { takeSearchFocus } from "../lib/focus-search";
+import { BackToHome } from "./back-to-home";
 import { buttonStyle, mainButtonStyle } from "./button-style";
 import { Examples } from "./examples";
 import { Filter } from "./filter";
@@ -18,6 +20,19 @@ import { useSameNameStates } from "./use-same-name-states";
 import { useSearch } from "./use-search";
 
 const STATES = Object.keys(STATE_CODES);
+
+/** The search in an address. A link can carry anything, so unknown filters are dropped. */
+function readSearch(address: Pick<URLSearchParams, "get">) {
+  const readFilter = (name: string, allowed: readonly string[]) => {
+    const value = address.get(name) ?? "";
+    return allowed.includes(value) ? value : "";
+  };
+  return {
+    text: address.get("q") ?? "",
+    state: readFilter("state", STATES),
+    status: readFilter("status", STATUSES),
+  };
+}
 
 function SearchIcon({ className }: { className: string }) {
   return (
@@ -44,14 +59,9 @@ interface SearchPageProps {
 export function SearchPage({ companies, states, first }: SearchPageProps) {
   // The address holds the search, so reload, back and shared links all restore it.
   const address = useSearchParams();
-  // A link can carry anything, so unknown filters are dropped.
-  const readFilter = (name: string, allowed: readonly string[]) => {
-    const value = address.get(name) ?? "";
-    return allowed.includes(value) ? value : "";
-  };
-  const [text, setText] = useState(() => address.get("q") ?? "");
-  const [state, setState] = useState(() => readFilter("state", STATES));
-  const [status, setStatus] = useState(() => readFilter("status", STATUSES));
+  const [text, setText] = useState(() => readSearch(address).text);
+  const [state, setState] = useState(() => readSearch(address).state);
+  const [status, setStatus] = useState(() => readSearch(address).status);
   const pageParams = toPageParams({ text, state, status });
   const [limit, setLimit] = useState(() => recallLimit(pageParams) ?? PAGE_SIZE);
   // Results opened from a link start with the small top. Typing never changes it, so the box stays put.
@@ -71,12 +81,31 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
     return () => clearTimeout(timer);
   }, [pageParams, tooLong]);
 
-  useEffect(() => rememberLimit(pageParams, limit), [pageParams, limit]);
+  useEffect(() => {
+    if (pageParams) rememberLimit(pageParams, limit);
+  }, [pageParams, limit]);
 
   // Letters typed before this page was ready are in the box, but not in the state yet.
   useEffect(() => {
     const typedEarly = input.current?.value;
     if (typedEarly) setText(typedEarly);
+    if (takeSearchFocus()) input.current?.focus();
+  }, []);
+
+  // After "Back to home", the browser's Back and Forward move between searches on this same page.
+  useEffect(() => {
+    function restore() {
+      if (window.location.pathname !== "/") return;
+      const search = readSearch(new URLSearchParams(window.location.search));
+      const params = toPageParams(search);
+      setText(search.text);
+      setState(search.state);
+      setStatus(search.status);
+      setLimit(recallLimit(params) ?? PAGE_SIZE);
+      setCompact(params !== "");
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
   }, []);
 
   function searchFor(value: string) {
@@ -91,6 +120,17 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
     setState("");
     setStatus("");
     setLimit(PAGE_SIZE);
+  }
+
+  /** A new step in the browser's history, so Back returns to these results. */
+  function goHome() {
+    window.history.replaceState(null, "", `/?${pageParams}`); // It may still be waiting to be written.
+    window.history.pushState(null, "", "/");
+    searchFor("");
+    clearFilters();
+    setCompact(false);
+    window.scrollTo(0, 0);
+    input.current?.focus({ preventScroll: true });
   }
 
   const { phase, data } = view;
@@ -222,6 +262,11 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
       </p>
 
       <div className={`${pageWidth} pt-5.5 pb-12 md:pt-10`} aria-busy={phase === "loading"}>
+        {pageParams && (
+          <div className="-mt-3 mb-1.5 md:-mt-5 md:mb-2">
+            <BackToHome onHome={goHome} />
+          </div>
+        )}
         {phase === "idle" && (
           <HomeStart
             onSearch={searchFor}
