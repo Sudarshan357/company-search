@@ -136,6 +136,6 @@ The page and the API's request and response could stay much as they are. The sea
 | `Chandra Textiles` | Finds Chandika Textiles as a close spelling | "Chandra" is a real word, but one that is not in the list |
 | `Manthan Logistics, Telangana branch` | No match, only the closest names | Ignoring more words risks dropping part of a real name |
 
-A few unlisted names that look like a listed one are corrected to it, such as Sahara to Sahyadriya. The page always says no company matches what was typed.
+A few unlisted names that look like a listed one are corrected to it, such as Sahara to Sahyadriya. The page never shows them as an exact match.
 
 Names must be typed in English letters. The CSV has no dates for name changes, so the page can say "Formerly X" but not when.
