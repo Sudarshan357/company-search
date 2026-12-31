@@ -144,3 +144,45 @@ describe("a year at the end", () => {
     expect(search(q).yearInText).toBeNull();
   });
 });
+
+describe('"in" right before a year at the end', () => {
+  it.each([
+    ["Yashodeep Agro in 1985", "Yashodeep Agro 1985"],
+    ["Yashodeep Agro in 1985 active", "Yashodeep Agro 1985 active"],
+    ["Yashodeep Agro in Delhi in 2015", "Yashodeep Agro Delhi 2015"],
+    ["yashodep agro in 1985", "yashodep agro 1985"],
+  ])("%s gives the same answer as %s", (withIn, without) => {
+    const plain = search(without);
+    expect(search(withIn).matches).toEqual(plain.matches);
+    expect(search(withIn).yearInText).toEqual(plain.yearInText);
+  });
+
+  it("Yashodeep Agro in 1985: the Delhi company first", () => {
+    expect(top("Yashodeep Agro in 1985", 1)).toEqual(["Yashodeep Agro Private Limited, Delhi 1985"]);
+    expect(search("Yashodeep Agro in 1985").matches).toHaveLength(7);
+  });
+
+  it("still means the start of India when the number is not a year", () => {
+    expect(search("Yashodeep Agro in PTC 1985").yearInText).toBeNull();
+    expect(search("Yashodeep Agro in").matches.every((m) => m.company.name.includes("India"))).toBe(true);
+  });
+});
+
+describe("saying that none was registered that year", () => {
+  const NONE = "none of these was registered that year";
+
+  it("is true of every company with the name", () => {
+    for (let year = 1980; year <= 2026; year++) {
+      const r = respond(`Yashodeep Agro in ${year}`);
+      const isFound = search("Yashodeep Agro").matches.some((m) => m.company.incorporated.startsWith(String(year)));
+      expect(readingNote(r)!.includes(NONE), String(year)).toBe(!isFound);
+    }
+  });
+
+  it("is not said when a filter hides the company from that year", () => {
+    expect(readingNote(respond("Yashodeep Agro 1985", { state: "Tamil Nadu" }))).toBe(
+      "You typed 1985. Your filters are hiding the only company registered that year.",
+    );
+    expect(readingNote(respond("Yashodeep Agro 1990", { state: "Tamil Nadu" }))).toContain(NONE);
+  });
+});

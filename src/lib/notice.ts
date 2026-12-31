@@ -40,9 +40,14 @@ export function stateNote({ stateInText: typed, total, hiddenByFilters }: Search
 }
 
 /** Says that a typed year was used, and how. */
-function yearNote({ yearInText: typed, stateInText, total, hiddenByFilters }: SearchResponse): string | null {
+function yearNote(r: SearchResponse): string | null {
+  const { yearInText: typed, yearHiddenByFilters: hidden, stateInText, total, hiddenByFilters } = r;
   if (!typed) return null;
   const { year, inYear } = typed;
+  if (inYear === 0 && hidden > 0) {
+    const companies = hidden === 1 ? "the only company" : `all ${hidden} companies`;
+    return `You typed ${year}. Your filters are hiding ${companies} registered that year.`;
+  }
   if (inYear === 0) return `You typed ${year}, but none of these was registered that year, so all are shown.`;
   if (inYear === total) return `You typed ${year}, and all of these were registered that year.`;
   const inState = stateInText?.inState ?? 0;

@@ -86,6 +86,8 @@ export interface SearchResult {
   stateInText: StateInText | null;
   /** A year typed after the name. Companies registered that year are listed first. */
   yearInText: YearInText | null;
+  /** Matches from the typed year that the state or status filter removed. */
+  yearHiddenByFilters: number;
   /** Set when there is something to say about a company number in the text. */
   numberCheck: NumberCheck | null;
   /** Set when a state typed next to a company number is not that company's state. */
@@ -584,6 +586,7 @@ export function createSearch(companies: readonly Company[]) {
       ignoredWords: [],
       stateInText: null,
       yearInText: null,
+      yearHiddenByFilters: 0,
       numberCheck: null,
       stateCheck: null,
       correctedTo: null,
@@ -639,12 +642,13 @@ export function createSearch(companies: readonly Company[]) {
     const isInYear = (m: Match) => year !== null && m.company.incorporated.startsWith(year);
     const place = (m: Match) => (state && !isInState(m) ? 2 : 0) + (year && !isInYear(m) ? 1 : 0);
     const ordered = [...matches].sort((a, b) => place(a) - place(b));
+    const inYear = matches.filter(isInYear);
+    const shownInYear = inYear.filter((m) => passes(m.company, filters)).length;
     return answer(ordered, {
+      yearHiddenByFilters: inYear.length - shownInYear,
       searchedText,
       ignoredWords: ignored,
-      yearInText: year
-        ? { year, inYear: matches.filter((m) => isInYear(m) && passes(m.company, filters)).length }
-        : null,
+      yearInText: year ? { year, inYear: shownInYear } : null,
       correctedTo: findCorrection(found),
       statusInText: status === filters.status ? null : status,
       stateInText: state && {

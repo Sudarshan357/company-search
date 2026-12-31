@@ -120,6 +120,11 @@ export function removeExtraWords(text: string, stateFirst = false): WithoutExtra
       }
     }
   }
+  // "Yashodeep Agro in 1985", once nothing but extra words comes after the name.
+  const yearWord = lastYear && words.every((w) => w.index < lastYear.index) ? lastYear : null;
+  const last = words.length - 1;
+  if (yearWord && plainAt(last, 1) === "in" && words[last]!.index === yearWord.index - 1) words.pop();
+
   for (let i = 0; i < words.length; ) {
     if (FILLER.has(plainAt(i, 1))) leaveOut(i, 1);
     else i++;
@@ -133,7 +138,7 @@ export function removeExtraWords(text: string, stateFirst = false): WithoutExtra
     text: words.map((w) => w.text).join(" "),
     state,
     status,
-    year: lastYear && words.every((w) => w.index < lastYear.index) ? plain([lastYear.text]) : null,
+    year: yearWord && plain([yearWord.text]),
     ignored: ignored.sort((a, b) => a.index - b.index).map((w) => w.text),
   };
 }

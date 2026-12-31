@@ -108,15 +108,24 @@ describe("3. a typed state that is not the company's", () => {
 describe("4. words around a name", () => {
   it.each([
     ["Manthan Logistics Active", ["Active"]],
-    ["Manthan Logistics 1997", ["1997"]],
     ["find Manthan Logistics", ["find"]],
     ["Manthan Logistics company details", ["company details"]],
-    ["Find Manthan Logistics Active 1997 company details", ["Find", "Active", "1997", "company details"]],
     ["Manthan Logistics Under Liquidation", ["Under Liquidation"]],
     ["Manthan Logistics strike-off", ["strike-off"]],
   ])("%s", (q, leftOut) => {
     const r = search(q);
     expect(r.matches.map((m) => m.company)).toEqual(search("Manthan Logistics").matches.map((m) => m.company));
+    expect(r.ignoredWords).toEqual(leftOut);
+  });
+
+  it.each([
+    ["Manthan Logistics 1997", ["1997"]],
+    ["Find Manthan Logistics Active 1997 company details", ["Find", "Active", "1997", "company details"]],
+  ])("%s: the 1997 company first, the rest in their usual order", (q, leftOut) => {
+    const r = search(q);
+    const usual = search("Manthan Logistics").matches.map((m) => m.company.companyNumber);
+    const from1997 = "U16488TG1997PTC100685";
+    expect(r.matches.map((m) => m.company.companyNumber)).toEqual([from1997, ...usual.filter((n) => n !== from1997)]);
     expect(r.ignoredWords).toEqual(leftOut);
   });
 
