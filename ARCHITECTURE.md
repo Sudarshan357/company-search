@@ -94,7 +94,7 @@ Every search checks every company, so the work grows with the list. `npm run sca
 | 40,000 | 1,087 ms | 34 MB | 116 MB | 41 ms | 1,377 ms | 1,964 ms |
 | 100,000 | 2,907 ms | 86 MB | 227 MB | 134 ms | **3,694 ms** | 5,359 ms |
 
-Measured on 31 December 2026 on a Windows 11 laptop (AMD Ryzen 5 6600H) with Node 24.14.0, using 220 searches per size: 20 each of 11 kinds. Other programs were running, so an idle machine may be faster. This is the search alone, without the network. The live server will differ.
+Measured on 31 December 2026 on a mid-range laptop with Windows 11 and Node 24.14.0, using 220 searches per size: 20 each of 11 kinds. Other programs were running, so an idle machine may be faster. This is the search alone, without the network. The live server will differ.
 
 **It gets too slow somewhere above 5,000 companies.** At 5,000, 95% of searches finish within 186 ms; by 10,000 that is 339 ms, and at 40,000 it is well over a second. The median hides this, because only two kinds of search are slow:
 
@@ -164,4 +164,10 @@ Names must be typed in English letters. The CSV has no dates for name changes, s
 
 | What we chose | What we rejected | Why | When we'd change it |
 |---|---|---|---|
-|  |  |  |  |
+| Fixed ranking rules | A similarity score | Anyone can explain the order | If real searches show the rules putting the wrong company first |
+| Search in memory | A database or search library | The list is 61 KB and changes only on a rebuild | Above about 5,000 companies, or with daily updates |
+| Show every company with the same name | Picking the most likely one | 308 of 600 share a name, so a quiet guess could be wrong | If we knew more, such as the city or a director |
+| Correct spelling only when nothing matches as typed | Always mixing in close spellings | Exact matches stay clear | If people often miss companies because of this |
+| Keep saved companies in the browser | Accounts and sign-in | No personal data to protect | If people need their list on several devices |
+| Our own search rules | RAG, vector search or machine learning | We need the exact company, not a similar one, and we have no real searches to train on | When we have real search history |
+| State and status filters | Year and capital filters | A year already works in the search box, and capital is for checking a company, not finding it | If users ask to browse by year or size |
