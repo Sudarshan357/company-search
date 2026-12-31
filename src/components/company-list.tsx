@@ -71,9 +71,7 @@ function Different({
 }) {
   if (!when) return children;
   return (
-    <mark
-      className={`inline-block rounded-sm bg-pale px-1 text-inherit ${afterLabel ? "xl:-mx-1" : "-mx-1"}`}
-    >
+    <mark className={`inline-block rounded-sm bg-pale px-1 text-ink ${afterLabel ? "xl:-mx-1" : "-mx-1"}`}>
       {children}
       <span className="sr-only"> (different)</span>
     </mark>

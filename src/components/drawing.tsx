@@ -8,7 +8,7 @@ export function Drawing({ className }: { className: string }) {
       data-drawing
       aria-hidden
       viewBox="0 0 430 236"
-      className={`fill-none stroke-2 ${className}`}
+      className={`fill-none stroke-2 dark:opacity-88 ${className}`}
       strokeLinecap="round"
       strokeLinejoin="round"
     >

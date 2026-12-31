@@ -1,11 +1,14 @@
 @import "tailwindcss";
 @import "./opening.css";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme inline {
   --font-sans: var(--font-plex-sans), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
+/* Every colour, by what it is for. Dark mode gives the same names other values, below. */
 @theme {
   --color-page: #ffffff;
   --color-sheet: #ffffff;
@@ -40,6 +43,40 @@
 @layer base {
   html {
     color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --color-page: #0e1826;
+    --color-sheet: #152236;
+    --color-ink: #e8eef5;
+    --color-muted: #a9b6c4;
+    --color-line: #2a3a4d;
+    --color-edge: #7488a0;
+    --color-accent: #8fb8f0;
+    --color-on-accent: #0c1a2c;
+    --color-band: #14243a;
+    --color-soft: #c3cfdc;
+    --color-notice: #14243a;
+    --color-pale: #2b4a73;
+    --color-former: #4a3a0c;
+    --color-on-former: #ffe394;
+    --color-head: #1a2a40;
+    --color-tile: #223c60;
+    --color-on-tile: #b5d1f8;
+    --color-hover: #1a2a40;
+    --color-active: #86d9a5;
+    --color-active-tint: #143524;
+    --color-merged: #c3c6ff;
+    --color-merged-tint: #2a2c57;
+    --color-liquidation: #ffc27a;
+    --color-liquidation-tint: #46300f;
+    --color-struck: #ffaaa3;
+    --color-struck-tint: #451d1b;
+    --shadow-box: 0 0 transparent;
+  }
+  option {
+    background: var(--color-sheet);
+    color: var(--color-ink);
   }
   body {
     @apply bg-page font-sans text-base text-ink antialiased;

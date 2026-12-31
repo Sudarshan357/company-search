@@ -88,7 +88,7 @@ export default async function CompanyPage({ params }: Props) {
           {/* The state is also written out below, so this is only for the eye. */}
           <span
             aria-hidden
-            className="hidden size-14 shrink-0 place-items-center rounded-xl bg-sheet text-xl font-semibold text-accent select-none md:grid"
+            className="hidden size-14 shrink-0 place-items-center rounded-xl bg-sheet text-xl font-semibold text-accent select-none dark:bg-tile dark:text-on-tile md:grid"
           >
             {STATE_CODES[company.state]}
           </span>
