@@ -5,11 +5,11 @@ import { LEGAL_WORDS, parseName } from "./normalize";
 /** Words people add around a name. None is used in a name in the list. */
 const FILLER = new Set(["the", "messrs", "ms", "co", "company", "companies", "and"]);
 
-const STATES = (Object.keys(STATE_CODES) as State[]).map((state) => ({
-  state,
-  plain: state.toLowerCase().replace(" ", ""),
-  code: STATE_CODES[state].toLowerCase(),
-}));
+const STATES = [
+  ...(Object.keys(STATE_CODES) as State[]).map((state) => ({ state, plain: state.toLowerCase().replace(" ", "") })),
+  // The city, which people type for the state.
+  { state: "Delhi" as const, plain: "newdelhi" },
+].map((s) => ({ ...s, code: STATE_CODES[s.state].toLowerCase() }));
 
 const STATUS_WORDS = new Map<string, Status>([
   ["active", "Active"],
@@ -31,7 +31,7 @@ function readState(words: string[], place: Place): State | null {
       isCloseSpelling(typed, s.plain) ||
       // In the middle, a code could be anything. Only the last word can be half typed.
       (place !== "middle" && typed === s.code) ||
-      (place === "end" && typed.length >= 3 && s.plain.startsWith(typed)),
+      (place === "end" && typed.length >= 3 && typed !== "new" && s.plain.startsWith(typed)),
   );
   return match?.state ?? null;
 }

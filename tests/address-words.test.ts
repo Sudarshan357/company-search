@@ -7,6 +7,30 @@ const search = createSearch(parseCompaniesCsv(readFileSync("companies.csv", "utf
 const found = (q: string) =>
   search(q).matches.map(({ company: c }) => `${c.name}, ${c.state} ${c.incorporated.slice(0, 4)}`);
 
+describe("New Delhi is read as Delhi", () => {
+  it.each([
+    ["vasundhra chemicals new delhi", "vasundhra chemicals delhi"],
+    ["new delhi vasundhra chemicals", "delhi vasundhra chemicals"],
+    ["Vasundhra Chemicals, New Delhi, India", "vasundhra chemicals delhi"],
+    ["vasundhra chemicals newdelhi", "vasundhra chemicals delhi"],
+    ["foods in new delhi", "foods in delhi"],
+    ["new delhi", "delhi"],
+  ])("%s gives the same companies as %s", (typed, same) => {
+    expect(found(typed)[0]).toContain(", Delhi ");
+    expect(found(typed)).toEqual(found(same));
+    expect(search(typed).stateInText).toEqual(search(same).stateInText);
+  });
+
+  it("beside a company number it agrees with Delhi, and disagrees with another state", () => {
+    expect(search("U24354DL2019PTC133291 New Delhi")).toMatchObject({ numberCheck: null, stateCheck: null });
+    expect(search("U16488TG1997PTC100685 New Delhi").stateCheck).toEqual({ typed: "Delhi", actual: "Telangana" });
+  });
+
+  it("does not read the word new alone as Delhi", () => {
+    for (const q of ["new", "vasundhra new", "New Manthan Logistics"]) expect(found(q)).toEqual([]);
+  });
+});
+
 describe("India after a state is the country, not part of the name", () => {
   it("shows the company in that state first", () => {
     expect(found("Rangoliya Healthcare, Tamil Nadu, India")[0]).toBe(
