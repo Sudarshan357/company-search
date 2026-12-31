@@ -97,12 +97,12 @@ function CompanyRow({
   const isOtherDate = compareWith !== undefined && compareWith.incorporated !== company.incorporated;
   return (
     <li
-      className={`group relative grid grid-cols-[2.625rem_minmax(0,1fr)] gap-x-3 px-4 py-3.5 hover:bg-hover xl:px-5 xl:py-3 ${COLUMNS}`}
+      className={`group relative grid gap-x-3 min-[20rem]:grid-cols-[2.625rem_minmax(0,1fr)] px-4 py-3.5 hover:bg-hover xl:px-5 xl:py-3 ${COLUMNS}`}
     >
-      {/* The state is also written out, so this is only for the eye. */}
+      {/* The state is also written out, so this is only for the eye. Very large text needs the room. */}
       <span
         aria-hidden
-        className="row-span-2 grid size-10.5 place-items-center rounded-[0.625rem] bg-tile font-semibold text-on-tile select-none xl:self-center"
+        className="row-span-2 hidden size-10.5 place-items-center rounded-[0.625rem] bg-tile font-semibold text-on-tile select-none min-[20rem]:grid xl:self-center"
       >
         {STATE_CODES[company.state]}
       </span>
@@ -134,7 +134,7 @@ function CompanyRow({
           <p className="text-muted">{countCompanies(sameNameCount)} have this exact name</p>
         )}
       </div>
-      <dl className="col-start-2 mt-1 flex flex-wrap items-center gap-y-1 xl:contents">
+      <dl className="mt-1 flex min-[20rem]:col-start-2 flex-wrap items-center gap-y-1 xl:contents">
         <Fact label="State" className="order-2 xl:col-start-3 xl:row-start-1">
           <Different when={differing.has("state")}>{company.state}</Different>
           <span className="xl:hidden">,&nbsp;</span>

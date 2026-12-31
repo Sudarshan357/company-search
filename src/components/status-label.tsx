@@ -11,7 +11,7 @@ const STYLE: Record<Status, string> = {
 export function StatusLabel({ status }: { status: Status }) {
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full px-3 py-0.75 font-semibold min-[20rem]:whitespace-nowrap ${STYLE[status]}`}
+      className={`inline-flex items-center gap-2 rounded-[1.25rem] px-3 py-0.75 font-semibold min-[20rem]:whitespace-nowrap ${STYLE[status]}`}
     >
       <span aria-hidden className="size-2 shrink-0 rounded-full bg-current" />
       {status}

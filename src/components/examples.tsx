@@ -26,7 +26,7 @@ export function Examples({
               type="button"
               title={what}
               onClick={() => onSearch(example)}
-              className="relative rounded-full border border-pale bg-sheet px-3.5 py-1 font-semibold text-accent after:absolute after:-inset-1.25 hover:bg-hover"
+              className="relative rounded-full border border-pale bg-sheet px-3.5 py-1 font-semibold text-accent after:absolute after:-inset-1.5 hover:bg-hover"
             >
               {example}
               <span className="sr-only">. {what}</span>
