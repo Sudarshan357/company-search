@@ -148,7 +148,7 @@ export function SearchPage({ companies, states }: { companies: number; states: n
             <p className="mt-1.5 text-muted md:text-sm">
               Searching {companies} companies in {states} states
             </p>
-            <div className="mt-3 flex gap-3">
+            <div className="mt-3 flex flex-col gap-3 min-[20rem]:flex-row">
               <Filter
                 label="State"
                 all="All states"

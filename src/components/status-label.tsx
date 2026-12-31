@@ -20,7 +20,7 @@ const SHAPE: Record<Status, React.ReactNode> = {
 export function StatusLabel({ status, inColumn }: { status: Status; inColumn?: boolean }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-sm font-semibold whitespace-nowrap ${STYLE[status]} ${inColumn ? "xl:px-2" : ""}`}
+      className={`inline-flex items-center gap-1.5 rounded-sm font-semibold min-[20rem]:whitespace-nowrap ${STYLE[status]} ${inColumn ? "xl:px-2" : ""}`}
     >
       <svg
         aria-hidden

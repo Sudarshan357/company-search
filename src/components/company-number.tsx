@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 /** U24354 DL 2019 PTC 133291: industry, state, year, type of company, registration. */
 export const numberParts = (number: string) => [
   number.slice(0, 6),
@@ -14,14 +16,16 @@ export const numberParts = (number: string) => [
  */
 export function CompanyNumber({ number }: { number: string }) {
   return (
-    <span className="relative font-mono whitespace-nowrap">
+    <span className="relative font-mono">
       <span className="sr-only select-none">{number}</span>
       {/* One click selects all of it, ready to copy. */}
       <span aria-hidden className="select-all">
         {numberParts(number).map((part, i) => (
-          <span key={i} className={i > 0 ? "ml-[0.4em]" : undefined}>
-            {part}
-          </span>
+          <Fragment key={i}>
+            <span className={i < 4 ? "mr-[0.4em]" : undefined}>{part}</span>
+            {/* With very large text it wraps between parts, never inside one. */}
+            <wbr />
+          </Fragment>
         ))}
       </span>
     </span>

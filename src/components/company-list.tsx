@@ -80,8 +80,12 @@ function CompanyRow({ company, viaOldName, sameNameCount = 1, compareWith, Headi
           <p className="text-muted">{countCompanies(sameNameCount)} have this exact name</p>
         )}
       </div>
-      <dl className="mt-1.5 grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-0.5 md:grid-cols-[11rem_9rem_minmax(0,1fr)] xl:contents">
-        <Fact label="Status" differs={differing.has("status")} className="col-span-2 md:col-span-1">
+      <dl className="mt-1.5 grid gap-x-3 gap-y-0.5 min-[20rem]:grid-cols-[8.5rem_minmax(0,1fr)] md:grid-cols-[11rem_9rem_minmax(0,1fr)] xl:contents">
+        <Fact
+          label="Status"
+          differs={differing.has("status")}
+          className="min-[20rem]:col-span-2 md:col-span-1"
+        >
           <StatusLabel status={company.status} inColumn />
         </Fact>
         <Fact label="State" differs={differing.has("state")}>
@@ -90,7 +94,7 @@ function CompanyRow({ company, viaOldName, sameNameCount = 1, compareWith, Headi
         <Fact label="Registered" labelled differs={differing.has("year")}>
           <span className="tabular-nums">{company.incorporated.slice(0, 4)}</span>
         </Fact>
-        <Fact label="Company number" className="col-span-2 xl:col-span-1">
+        <Fact label="Company number" className="min-[20rem]:col-span-2 xl:col-span-1">
           {/* Lifted above the row's link for a mouse, so it can be selected and copied. */}
           <span className="pointer-fine:relative pointer-fine:z-10 pointer-fine:cursor-text">
             <CompanyNumber number={company.companyNumber} />
@@ -100,7 +104,7 @@ function CompanyRow({ company, viaOldName, sameNameCount = 1, compareWith, Headi
           label="Paid-up capital"
           labelled
           differs={differing.has("capital")}
-          className="col-span-2 text-muted md:col-span-1"
+          className="text-muted min-[20rem]:col-span-2 md:col-span-1"
         >
           <span className="tabular-nums">{formatCapital(company.paidUpCapitalInr)}</span>
         </Fact>

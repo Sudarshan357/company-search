@@ -26,7 +26,10 @@ function NumberGuide() {
         </p>
         <dl className="mt-2 space-y-1.5 border-t border-line pt-3">
           {numberParts(SAMPLE_NUMBER).map((part, i) => (
-            <div key={part} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-3">
+            <div
+              key={part}
+              className="grid min-[20rem]:grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-3"
+            >
               <dt className="font-mono">{part}</dt>
               <dd className="text-muted">{MEANINGS[i]}</dd>
             </div>
