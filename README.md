@@ -54,4 +54,5 @@ To change the data, edit `companies.csv` and build again. A bad row stops the bu
 - Words like "branch" are not ignored, so `Manthan Logistics, Telangana branch` only suggests the closest names.
 - A real but different word can count as a close spelling: `Chandra Textiles` finds Chandika Textiles, labelled as such.
 - A few unlisted names that look like a listed one are corrected to it, such as Sahara to Sahyadriya. The page never shows them as an exact match.
+- Smaller problems, such as six digits typed beside a name, are listed in [ARCHITECTURE.md](ARCHITECTURE.md#known-limits).
 - Names must be in English letters, and the CSV has no dates for name changes.
