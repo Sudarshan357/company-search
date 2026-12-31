@@ -14,7 +14,7 @@ export function StateButtons({ states, selected, onState }: StateButtonsProps) {
   const total = states.reduce((sum, s) => sum + s.count, 0);
   const choices: { state: State | ""; count: number }[] = [{ state: "", count: total }, ...states];
   return (
-    <div role="group" aria-label="State" className="mt-4 flex flex-wrap gap-2">
+    <div role="group" aria-label="Companies with this name, by state" className="mt-4 flex flex-wrap gap-2">
       {choices.map(({ state, count }) => (
         <button
           key={state}

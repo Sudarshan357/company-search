@@ -163,7 +163,7 @@ function CompanyRow({
           className="order-4 -mr-3 text-muted md:mr-3 xl:col-start-2 xl:row-span-1! xl:row-start-2 xl:mr-0 xl:self-start! xl:pl-3.5"
         >
           {/* Lifted above the row's link for a mouse, so it can be selected and copied. */}
-          <span className="flex flex-wrap items-center max-[24rem]:text-[0.9375rem]">
+          <span className="flex flex-wrap items-center">
             <span className="min-w-0 pointer-fine:relative pointer-fine:z-10 pointer-fine:cursor-text">
               <CompanyNumber number={company.companyNumber} />
             </span>
