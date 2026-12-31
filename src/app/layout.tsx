@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="flex-1">{children}</div>
         <footer className="border-t border-line">
           <p className="mx-auto w-full max-w-[79rem] px-4 py-5 text-muted md:px-8">
-            A demonstration. Every company in this list is made up.
+            A take-home project for FileSure. Not an official FileSure site. All companies are made up.
           </p>
         </footer>
       </body>

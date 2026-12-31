@@ -37,7 +37,7 @@ function Filter({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`h-12 w-full rounded-md border px-3 ${value ? "border-2 border-accent bg-notice font-semibold" : "border-edge bg-sheet"}`}
+        className={`h-12 w-full rounded-md px-3 text-ink ${value ? "bg-differs font-semibold" : "bg-sheet"}`}
       >
         <option value="">{all}</option>
         {options.map((o) => (
@@ -93,7 +93,8 @@ export function SearchPage({ companies, states }: { companies: number; states: n
 
   return (
     <main>
-      <div className="border-b border-line bg-sheet">
+      {/* The usual blue outline cannot be seen on blue, so focus is yellow here. */}
+      <div className="border-b border-band bg-band text-white [--focus:var(--color-focus-on-band)]">
         <div className="mx-auto w-full max-w-[79rem] px-4 pt-4 pb-4 md:px-8 md:pt-6 md:pb-6">
           <h1 className="text-[1.75rem] leading-tight font-semibold md:text-[2rem]">
             Find the right company
@@ -107,9 +108,7 @@ export function SearchPage({ companies, states }: { companies: number; states: n
               input.current?.blur(); // puts the phone keyboard away
             }}
           >
-            <label htmlFor="q" className="text-muted">
-              Company name, old name or company number
-            </label>
+            <label htmlFor="q">Company name, old name or company number</label>
             <div className="relative mt-1.5">
               <svg
                 aria-hidden
@@ -130,7 +129,7 @@ export function SearchPage({ companies, states }: { companies: number; states: n
                 spellCheck={false}
                 value={text}
                 onChange={(e) => searchFor(e.target.value)}
-                className="h-16 w-full rounded-md border-2 border-accent bg-sheet pr-18 pl-12 text-lg md:pr-20 md:pl-13 md:text-xl"
+                className="h-16 w-full rounded-md bg-sheet pr-18 text-ink pl-12 text-lg md:pr-20 md:pl-13 md:text-xl"
               />
               {text && (
                 <button
@@ -139,13 +138,13 @@ export function SearchPage({ companies, states }: { companies: number; states: n
                     searchFor("");
                     input.current?.focus();
                   }}
-                  className="absolute inset-y-2 right-1.5 min-w-14 rounded-sm px-2.5 font-semibold text-accent hover:bg-notice"
+                  className="absolute inset-y-2 right-1.5 min-w-14 rounded-sm px-2.5 font-semibold text-accent [--focus:var(--color-accent)] hover:bg-notice focus-visible:-outline-offset-3"
                 >
                   Clear
                 </button>
               )}
             </div>
-            <p className="mt-1.5 text-muted md:text-sm">
+            <p className="mt-1.5 md:text-sm">
               Searching {companies} companies in {states} states
             </p>
             <div className="mt-3 flex flex-col gap-3 min-[20rem]:flex-row">
