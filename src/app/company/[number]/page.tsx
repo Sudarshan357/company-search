@@ -5,9 +5,10 @@ import { BackToSearch } from "../../../components/back-to-search";
 import { CompanyList } from "../../../components/company-list";
 import { CompanyNumber } from "../../../components/company-number";
 import { CopyButton } from "../../../components/copy-button";
+import { PageTop, titleStyle } from "../../../components/page-top";
 import { StatusLabel } from "../../../components/status-label";
 import { getAllCompanies, getCompany, getRelated } from "../../../lib/companies/service";
-import type { Company, Status } from "../../../lib/companies/types";
+import { STATE_CODES, type Company, type Status } from "../../../lib/companies/types";
 import { formatCapital, formatDate, formatRupees } from "../../../lib/format";
 
 /** What a status means, for people who don't meet these words every day. */
@@ -45,7 +46,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 
 function OldNameNotice({ oldName, holders }: { oldName: string; holders: Company[] }) {
   return (
-    <section className="mt-6 rounded-xl bg-former px-4 py-3 md:px-5">
+    <section className="mt-6 rounded-card bg-former px-4 py-3.5 md:px-5">
       <h2 className="text-lg font-semibold">
         {holders.length === 1
           ? "This company’s old name now belongs to another company"
@@ -80,87 +81,100 @@ export default async function CompanyPage({ params }: Props) {
   const sameNameCount = 1 + similar.filter((s) => s.relation === "same_name").length;
 
   return (
-    <main className="mx-auto w-full max-w-[79rem] px-4 pt-2 pb-12 md:px-8 md:pt-4">
-      <BackToSearch />
-      <h1 className="mt-2 text-[1.75rem] leading-tight font-semibold text-balance md:text-[2rem]">
-        {company.name}
-      </h1>
-      {company.oldName && <p className="mt-1 text-lg text-muted">Formerly {company.oldName}</p>}
-      <p className="mt-2 text-lg">
-        <StatusLabel status={company.status} />
-      </p>
-      {statusMeaning && <p className="mt-1">{statusMeaning}</p>}
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <p className="mr-3 w-full text-lg md:w-auto">
-          <CompanyNumber number={company.companyNumber} />
-        </p>
-        <CopyButton what="number" text={company.companyNumber} />
-        <CopyButton what="link" />
-      </div>
-
-      {sameNameCount > 1 && (
-        <p className="mt-6 rounded-xl bg-notice px-4 py-1 md:px-5">
-          <strong className="font-semibold">{sameNameCount} companies have this exact name.</strong>{" "}
-          <a
-            href="#similar"
-            className="inline-block py-3 font-semibold text-accent underline underline-offset-4"
+    <main>
+      <PageTop>
+        <BackToSearch />
+        <div className="mt-2 flex gap-4">
+          {/* The state is also written out below, so this is only for the eye. */}
+          <span
+            aria-hidden
+            className="hidden size-14 shrink-0 place-items-center rounded-xl bg-sheet text-xl font-semibold text-accent select-none md:grid"
           >
-            Compare them
-          </a>
-        </p>
-      )}
-      {company.oldName && oldNameNowUsedBy.length > 0 && (
-        <OldNameNotice oldName={company.oldName} holders={oldNameNowUsedBy} />
-      )}
-
-      <h2 className="mt-8 text-xl font-semibold">Details</h2>
-      <dl className="mt-3 divide-y divide-line rounded-xl border border-line bg-sheet">
-        <Detail label="State">{company.state}</Detail>
-        <Detail label="Incorporated">{formatDate(company.incorporated)}</Detail>
-        <Detail label="Paid-up capital">
-          {formatRupees(company.paidUpCapitalInr)}{" "}
-          <span className="text-muted">({formatCapital(company.paidUpCapitalInr)})</span>
-        </Detail>
-      </dl>
-
-      <section id="similar" className="mt-10 scroll-mt-4">
-        <h2 className="text-xl font-semibold text-balance">Companies with the same or similar name</h2>
-        {similar.length === 0 ? (
-          <p className="mt-1">No other company in the list has a name like this one.</p>
-        ) : (
-          <>
-            <p className="mt-1">
-              <mark className="rounded-sm bg-differs px-1.5 text-ink">Highlighted</mark> details differ from{" "}
-              {company.name} in {company.state}.
+            {STATE_CODES[company.state]}
+          </span>
+          <div className="min-w-0">
+            <h1 className={titleStyle}>{company.name}</h1>
+            {company.oldName && <p className="mt-1 text-lg text-soft">Formerly {company.oldName}</p>}
+            <p className="mt-2.5">
+              <StatusLabel status={company.status} />
             </p>
-            {(
-              [
-                ["same_name", "Same name"],
-                ["similar_name", "Similar name"],
-                ["former_name", "Used to have this name"],
-              ] as const
-            ).map(([relation, title]) => {
-              const group = similar.filter((s) => s.relation === relation);
-              const isFirst = similar[0]?.relation === relation;
-              return (
-                group.length > 0 && (
-                  <CompanyList
-                    key={relation}
-                    title={title}
-                    headingLevel={3}
-                    showColumns={isFirst}
-                    compareWith={company}
-                    companies={group.map((s) => ({
-                      company: s.company,
-                      viaOldName: relation === "former_name",
-                    }))}
-                  />
-                )
-              );
-            })}
-          </>
+            {statusMeaning && <p className="mt-1">{statusMeaning}</p>}
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <p className="mr-3 w-full text-lg md:w-auto">
+                <CompanyNumber number={company.companyNumber} />
+              </p>
+              <CopyButton what="number" text={company.companyNumber} />
+              <CopyButton what="link" />
+            </div>
+          </div>
+        </div>
+      </PageTop>
+
+      <div className="mx-auto w-full max-w-[79rem] px-4 pb-12 md:px-8 md:pt-2">
+        {sameNameCount > 1 && (
+          <p className="mt-6 rounded-card bg-notice px-4 py-1 md:px-5">
+            <strong className="font-semibold">{sameNameCount} companies have this exact name.</strong>{" "}
+            <a
+              href="#similar"
+              className="inline-block py-3 font-semibold text-accent underline underline-offset-4"
+            >
+              Compare them
+            </a>
+          </p>
         )}
-      </section>
+        {company.oldName && oldNameNowUsedBy.length > 0 && (
+          <OldNameNotice oldName={company.oldName} holders={oldNameNowUsedBy} />
+        )}
+
+        <h2 className="mt-7 text-2xl font-semibold">Details</h2>
+        <dl className="mt-3 divide-y divide-line rounded-card border border-line bg-sheet">
+          <Detail label="State">{company.state}</Detail>
+          <Detail label="Incorporated">{formatDate(company.incorporated)}</Detail>
+          <Detail label="Paid-up capital">
+            {formatRupees(company.paidUpCapitalInr)}{" "}
+            <span className="text-muted">({formatCapital(company.paidUpCapitalInr)})</span>
+          </Detail>
+        </dl>
+
+        <section id="similar" className="mt-10 scroll-mt-4">
+          <h2 className="text-2xl font-semibold text-balance">Companies with the same or similar name</h2>
+          {similar.length === 0 ? (
+            <p className="mt-1">No other company in the list has a name like this one.</p>
+          ) : (
+            <>
+              <p className="mt-1">
+                <mark className="rounded-sm bg-pale px-1.5 text-ink">Highlighted</mark> details differ from{" "}
+                {company.name} in {company.state}.
+              </p>
+              {(
+                [
+                  ["same_name", "Same name"],
+                  ["similar_name", "Similar name"],
+                  ["former_name", "Used to have this name"],
+                ] as const
+              ).map(([relation, title]) => {
+                const group = similar.filter((s) => s.relation === relation);
+                const isFirst = similar[0]?.relation === relation;
+                return (
+                  group.length > 0 && (
+                    <CompanyList
+                      key={relation}
+                      title={title}
+                      headingLevel={3}
+                      showColumns={isFirst}
+                      compareWith={company}
+                      companies={group.map((s) => ({
+                        company: s.company,
+                        viaOldName: relation === "former_name",
+                      }))}
+                    />
+                  )
+                );
+              })}
+            </>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

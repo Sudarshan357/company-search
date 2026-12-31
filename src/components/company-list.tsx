@@ -59,10 +59,21 @@ function Fact({ label, labelled, className = "", children }: FactProps) {
   );
 }
 
-function Different({ when, children }: { when: boolean; children: React.ReactNode }) {
+/** `afterLabel` keeps the mark off the label that stands before it on a phone. */
+function Different({
+  when,
+  afterLabel,
+  children,
+}: {
+  when: boolean;
+  afterLabel?: boolean;
+  children: React.ReactNode;
+}) {
   if (!when) return children;
   return (
-    <mark className="-mx-1 inline-block rounded-sm bg-pale px-1 text-inherit">
+    <mark
+      className={`inline-block rounded-sm bg-pale px-1 text-inherit ${afterLabel ? "xl:-mx-1" : "-mx-1"}`}
+    >
       {children}
       <span className="sr-only"> (different)</span>
     </mark>
@@ -140,7 +151,9 @@ function CompanyRow({
           className="order-3 tabular-nums md:basis-3/5 xl:col-start-5 xl:row-start-1"
         >
           <span className="xl:hidden">
-            <Different when={differing.has("year")}>{company.incorporated.slice(0, 4)}</Different>
+            <Different afterLabel when={differing.has("year")}>
+              {company.incorporated.slice(0, 4)}
+            </Different>
           </span>
           <span className="hidden xl:inline">
             <Different when={isOtherDate}>{formatShortDate(company.incorporated)}</Different>
@@ -160,7 +173,9 @@ function CompanyRow({
           labelled
           className="order-5 text-muted tabular-nums xl:col-start-6 xl:row-start-1 xl:text-ink"
         >
-          <Different when={differing.has("capital")}>{formatCapital(company.paidUpCapitalInr)}</Different>
+          <Different afterLabel when={differing.has("capital")}>
+            {formatCapital(company.paidUpCapitalInr)}
+          </Different>
         </Fact>
       </dl>
       <svg
