@@ -1,13 +1,13 @@
 # Architecture
 
-A Next.js app with one search page, one search API, a page for each company and a list of all of them. The data is checked at build time and held in memory.
+A Next.js app with one search page, one search API, a page for each company, a list of all of them and a page of saved ones. The data is checked at build time and held in memory. Saved companies stay in the visitor's browser and are never sent to the server.
 
 ```
 companies.csv
    │  build: check every row, stop on any error
    ▼
 companies.json ──► search module ──► /api/search ──► search page
-              └──► 600 company pages and the full list, built ahead of time
+              └──► 600 company pages, the full list and the saved page, built ahead of time
 ```
 
 ## One search, from start to finish
@@ -18,7 +18,7 @@ Someone types **"kaveria trading"** and picks **Karnataka**.
 2. **API** ([route.ts](src/app/api/search/route.ts), [search-request.ts](src/lib/api/search-request.ts)). It checks the input: some text or a filter, at most 150 characters, and a state and status from the known lists. Bad input gets a 400 with a readable message. There is no search logic here.
 3. **Clean the text** ([extract-numbers.ts](src/lib/search/extract-numbers.ts), [normalize.ts](src/lib/search/normalize.ts)). A company number anywhere in the text would be pulled out and looked up; there is none here. Letters become lower case, punctuation goes, "Pvt Ltd" becomes "private limited", and that ending is separated from the name.
 4. **Match** ([search/index.ts](src/lib/search/index.ts)). The text is compared with every company's number, name and old name. No name fits "kaveria trading" as typed, so a second pass allows small spelling mistakes: one letter in words of five to seven letters, two in longer ones, none in shorter ones. "kaveria" is one letter from "kaveriya", so six companies match.
-5. **Rank.** Matches are sorted by reason, and each keeps its reason: here, `misspelling`. Ties go by name, state and date, never by which company looks better.
+5. **Rank.** Matches are sorted by reason, and each keeps its reason: here, `misspelling`. Within one reason, current names come before old ones and shorter names before longer ones. Ties go by name, state and date, never by which company looks better.
 6. **Filter.** Karnataka leaves two companies. The other four are counted, not forgotten.
 7. **Page.** Every match corrects to the same words, so it says "Showing results for **Kaveriya** Trading", lists the two companies, and adds "Your filters are hiding 4 matches".
 
@@ -30,7 +30,7 @@ Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts)
 
 **Step 1: real matches.** The search first looks for names that fit without changing any spelling. They are listed in a fixed order: exact name, the same name without its ending, the same name with a different ending, the same for old names, then names that only contain the words. If anything is found, the search stops there, so a guess is never mixed in with real matches. Extra words such as "The" may be left out in this step. If a state or year was typed, its companies move to the top.
 
-**Step 2: guesses.** Only when step 1 finds nothing does the search forgive spelling and missing spaces, in the order described above. Everything found this way is marked `misspelling`, however well it fits after the correction. When every result corrects to the same words, the page shows what the right spelling would show, in the same order.
+**Step 2: guesses.** Only when step 1 finds nothing does the search forgive spelling and missing spaces, in the order described above. Every name found by changing the spelling is marked `misspelling`, however well it fits after the correction. One case here isn't a guess about spelling: in "Delhi Foods", Delhi is read as a state, and the companies are ordinary matches for "Foods". When every result corrects to the same words, the page shows what the right spelling would show, in the same order.
 
 A company number follows the same idea: the number as typed first, then the closest number with at most two mistakes.
 
@@ -54,7 +54,9 @@ Corrected names are listed under the heading "Close spelling", never "Exact name
 |---|---|
 | Bad data | The build stops and lists every bad row by line number |
 | A slow answer arrives after a newer search | Older requests are cancelled |
-| The API fails or the phone is offline | A clear message and "Try again" |
+| The API fails, takes over 10 seconds, or the phone is offline | A clear message and "Try again" |
+| A change breaks something | GitHub runs the data build, tests, typecheck and production build on every push and pull request ([checks.yml](.github/workflows/checks.yml)) |
+| Another site shows this one inside its own page | Browsers refuse, because of the headers in [next.config.ts](next.config.ts) |
 | A pasted name and number disagree | A warning, with both sides shown |
 | A weak guess looks like a match | Suggestions are a separate field in the API, with their own label and style |
 | A mistyped company link | A 404 page with a search box, already filled in |
@@ -104,7 +106,7 @@ Measured on 31 December 2026 on a Windows 11 laptop (AMD Ryzen 5 6600H) with Nod
 | Misspelt name | 2,040 ms |
 | Name that is not in the list | 3,694 ms |
 
-Both go through the second, spelling pass, which compares the typed words with every word of every name. Node handles one search at a time, so one slow search also holds up everyone else on that server.
+Both go through the second, spelling pass, which compares the typed words with every word of every name. If that finds nothing, or only close spellings, the search also tries splitting joined words, and then correcting the first word if there is still nothing. Names typed without spaces take the same path, but the test doesn't measure them. Node handles one search at a time, so one slow search also holds up everyone else on that server.
 
 **What I would change, in order.** None of this is built.
 
@@ -151,4 +153,15 @@ Smaller problems found by testing, and not fixed:
 - The first two or three characters of a company number show "No company matches" until a fourth is typed.
 - When Marathi or Hindi and English are mixed, only the English words are used, and the page doesn't say so.
 
+Limits of the service itself:
+
+- **No request limit.** The app accepts any number of searches from one visitor, so a script could slow it down for everyone.
+- **No error alerts.** A failed search is only written to the server log. Nobody is told, so someone has to look.
+
 Names must be typed in English letters. The CSV has no dates for name changes, so the page can say "Formerly X" but not when.
+
+## Decisions
+
+| What we chose | What we rejected | Why | When we'd change it |
+|---|---|---|---|
+|  |  |  |  |
