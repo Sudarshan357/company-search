@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DarkModeButton } from "../components/dark-mode-button";
 import { ANNOUNCER_ID } from "../lib/announce";
+import { SearchHelp, SearchHelpButton } from "../components/search-help";
 import { SavedTheme } from "../components/saved-theme";
 import { pageWidth } from "../components/page-top";
 import { display, mono, sans } from "./fonts";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Company search
             </a>
             <div className="flex items-center gap-3 min-[24rem]:gap-4.5">
+              <SearchHelpButton className="hidden md:inline-flex" />
               <Link
                 href="/companies"
                 prefetch={false}
@@ -54,6 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className={`${pageWidth} py-2.5 text-muted md:py-4.5`}>
             {/* On a phone the top has no room for these. */}
             <nav aria-label="More" className="flex flex-wrap gap-x-6 md:hidden">
+              <SearchHelpButton className="inline-flex" />
               <Link
                 href="/companies"
                 prefetch={false}
@@ -67,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </p>
           </div>
         </footer>
+        <SearchHelp />
         <p id={ANNOUNCER_ID} role="status" className="sr-only" />
       </body>
     </html>

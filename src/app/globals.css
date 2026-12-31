@@ -49,6 +49,7 @@
   --color-glow-light: rgb(255 255 255 / 0.85);
   --color-glow-accent: rgb(15 85 99 / 0.2);
   --color-picture: #dcecee;
+  --color-backdrop: rgb(6 24 28 / 0.5);
   --radius-card: 0.875rem;
   --shadow-box: inset 0 1px 0 #ffffff, 0 0 0 1px rgb(15 85 99 / 0.16), 0 1rem 2rem rgb(15 85 99 / 0.14);
 }
@@ -96,6 +97,7 @@
     --color-glow-light: rgb(127 208 220 / 0.14);
     --color-glow-accent: transparent;
     --color-picture: #dcecee;
+    --color-backdrop: rgb(6 24 28 / 0.5);
     --shadow-box: 0 1rem 2rem rgb(0 0 0 / 0.3);
   }
   option {
