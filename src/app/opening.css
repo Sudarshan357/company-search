@@ -1,0 +1,120 @@
+/*
+ * The opening on the home page: 1.15 seconds, all of it here. See components/opening.tsx.
+ * The last step only moves, scales and fades, which is the cheapest thing to draw. Unless
+ * the script gives it somewhere to move to, it just fades.
+ */
+#opening {
+  display: none;
+}
+#opening[data-play] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: block;
+  color: #fff;
+  /* Hides it even if the script never gets to. */
+  animation: opening-gone 1ms 1150ms forwards;
+}
+#opening[data-play="skipped"] {
+  opacity: 0;
+}
+
+.opening-screen {
+  position: absolute;
+  inset: 0;
+  background: var(--color-band);
+  transform-origin: top;
+  will-change: transform, opacity;
+  animation:
+    opening-shrink 350ms 750ms cubic-bezier(0.6, 0, 0.2, 1) both,
+    opening-fade 150ms 1000ms linear forwards;
+}
+.opening-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 1rem;
+}
+.opening-glass {
+  width: 4rem;
+  flex: none;
+}
+.opening-glass svg {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  will-change: transform, opacity;
+  animation:
+    opening-aside 170ms 280ms ease-out backwards,
+    opening-move 350ms 750ms cubic-bezier(0.6, 0, 0.2, 1) forwards,
+    opening-fade 100ms 1050ms linear forwards;
+}
+.opening-glass :is(circle, path) {
+  stroke-dasharray: 1;
+}
+.opening-glass circle {
+  animation: opening-draw 220ms ease-in-out both;
+}
+.opening-glass path {
+  animation: opening-draw 100ms 200ms ease-out both;
+}
+.opening-words {
+  animation:
+    opening-appear 170ms 300ms ease-out both,
+    opening-fade 120ms 750ms linear forwards;
+}
+
+@keyframes opening-draw {
+  from {
+    stroke-dashoffset: 1;
+    /* A round end would show as a dot before the line starts. */
+    stroke-opacity: 0;
+  }
+  1% {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes opening-aside {
+  from {
+    transform: translateX(var(--from-center, 0));
+  }
+}
+@keyframes opening-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes opening-shrink {
+  to {
+    transform: translateY(var(--top, 0)) scaleY(var(--height, 1));
+  }
+}
+@keyframes opening-move {
+  to {
+    transform: translate(var(--x, 0), var(--y, 0)) scale(var(--scale, 1));
+  }
+}
+@keyframes opening-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes opening-gone {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #opening[data-play] {
+    display: none;
+  }
+}

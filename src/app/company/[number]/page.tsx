@@ -45,7 +45,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 
 function OldNameNotice({ oldName, holders }: { oldName: string; holders: Company[] }) {
   return (
-    <section className="mt-6 rounded-md bg-former px-4 py-3 md:px-5">
+    <section className="mt-6 rounded-xl bg-former px-4 py-3 md:px-5">
       <h2 className="text-lg font-semibold">
         {holders.length === 1
           ? "This company’s old name now belongs to another company"
@@ -94,12 +94,12 @@ export default async function CompanyPage({ params }: Props) {
         <p className="mr-3 w-full text-lg md:w-auto">
           <CompanyNumber number={company.companyNumber} />
         </p>
-        <CopyButton text={company.companyNumber} label="Copy number" done="Number copied" />
-        <CopyButton label="Copy link" done="Link copied" />
+        <CopyButton what="number" text={company.companyNumber} />
+        <CopyButton what="link" />
       </div>
 
       {sameNameCount > 1 && (
-        <p className="mt-6 rounded-md bg-notice px-4 py-1 md:px-5">
+        <p className="mt-6 rounded-xl bg-notice px-4 py-1 md:px-5">
           <strong className="font-semibold">{sameNameCount} companies have this exact name.</strong>{" "}
           <a
             href="#similar"
@@ -114,7 +114,7 @@ export default async function CompanyPage({ params }: Props) {
       )}
 
       <h2 className="mt-8 text-xl font-semibold">Details</h2>
-      <dl className="mt-3 divide-y divide-line rounded-md border border-line bg-sheet">
+      <dl className="mt-3 divide-y divide-line rounded-xl border border-line bg-sheet">
         <Detail label="State">{company.state}</Detail>
         <Detail label="Incorporated">{formatDate(company.incorporated)}</Detail>
         <Detail label="Paid-up capital">

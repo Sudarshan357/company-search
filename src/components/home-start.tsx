@@ -15,7 +15,7 @@ function NumberGuide() {
   return (
     <section>
       <h2 className="font-semibold">How to read a company number</h2>
-      <div className="mt-3 rounded-md border border-line bg-sheet px-4 py-3 md:px-5">
+      <div className="mt-3 rounded-xl border border-line bg-sheet px-4 py-3 md:px-5">
         <p className="text-lg">
           <CompanyNumber number={SAMPLE_NUMBER} />
         </p>

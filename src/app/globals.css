@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./opening.css";
 
 @theme inline {
   --font-sans: var(--font-plex-sans), system-ui, sans-serif;

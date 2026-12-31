@@ -38,11 +38,11 @@ export function NotFoundSearch({ isCompany }: { isCompany: boolean }) {
             autoComplete="off"
             spellCheck={false}
             defaultValue={typed.slice(0, MAX_QUERY_LENGTH)}
-            className="h-16 w-full rounded-md border-2 border-accent bg-sheet px-4 text-lg"
+            className="h-16 w-full rounded-2xl border-2 border-accent bg-sheet px-4 text-lg"
           />
           <button
             type="submit"
-            className="h-16 shrink-0 rounded-md bg-accent px-8 text-lg font-semibold text-white hover:bg-ink"
+            className="h-16 shrink-0 rounded-xl bg-accent px-8 text-lg font-semibold text-white hover:bg-ink"
           >
             Search
           </button>
