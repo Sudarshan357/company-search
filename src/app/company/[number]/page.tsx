@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackToSearch } from "../../../components/back-to-search";
 import { CompanyList } from "../../../components/company-list";
+import { CompanyNumber } from "../../../components/company-number";
 import { CopyButton } from "../../../components/copy-button";
 import { StatusLabel } from "../../../components/status-label";
 import { getAllCompanies, getCompany, getRelated } from "../../../lib/companies/service";
@@ -28,16 +29,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="px-4 py-3 md:grid md:grid-cols-[13rem_1fr] md:px-5">
-      <dt className="text-sm text-muted md:text-base">{label}</dt>
-      <dd className="text-lg md:text-base">{children}</dd>
+    <div className="px-4 py-3 md:grid md:grid-cols-[11rem_1fr] md:px-5">
+      <dt className="text-muted">{label}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }
 
 function OldNameNotice({ oldName, holders }: { oldName: string; holders: Company[] }) {
   return (
-    <section className="mt-6 rounded-lg bg-former px-4 py-3 md:px-5">
+    <section className="mt-6 rounded-md bg-former px-4 py-3 md:px-5">
       <h2 className="text-lg font-semibold">
         {holders.length === 1
           ? "This company’s old name now belongs to another company"
@@ -52,7 +53,7 @@ function OldNameNotice({ oldName, holders }: { oldName: string; holders: Company
             <Link
               href={`/company/${c.companyNumber}`}
               prefetch={false}
-              className="inline-block py-2 font-medium text-accent underline underline-offset-4"
+              className="inline-block py-3 font-semibold text-accent underline underline-offset-4"
             >
               {c.name}, {c.state}, {c.incorporated.slice(0, 4)}
             </Link>
@@ -71,22 +72,27 @@ export default async function CompanyPage({ params }: Props) {
   const sameNameCount = 1 + similar.filter((s) => s.relation === "same_name").length;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pt-4 pb-16 md:px-8 md:pt-8">
+    <main className="mx-auto w-full max-w-[79rem] px-4 pt-2 pb-12 md:px-8 md:pt-4">
       <BackToSearch />
-      <h1 className="mt-3 text-3xl leading-tight font-bold tracking-tight text-balance md:text-4xl">
+      <h1 className="mt-2 text-[1.75rem] leading-tight font-semibold text-balance md:text-[2rem]">
         {company.name}
       </h1>
       {company.oldName && <p className="mt-1 text-lg text-muted">Formerly {company.oldName}</p>}
-      <p className="mt-3 font-mono text-lg break-all">{company.companyNumber}</p>
-      <div className="mt-3 flex flex-wrap gap-3">
+      <p className="mt-2 text-lg">
+        <StatusLabel status={company.status} />
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <p className="mr-3 w-full text-lg md:w-auto">
+          <CompanyNumber number={company.companyNumber} />
+        </p>
         <CopyButton text={company.companyNumber} label="Copy number" done="Number copied" />
         <CopyButton label="Copy link" done="Link copied" />
       </div>
 
       {sameNameCount > 1 && (
-        <p className="mt-6 rounded-lg bg-notice px-4 py-3 md:px-5">
+        <p className="mt-6 rounded-md bg-notice px-4 py-1 md:px-5">
           <strong className="font-semibold">{sameNameCount} companies have this exact name.</strong>{" "}
-          <a href="#similar" className="font-medium text-accent underline underline-offset-4">
+          <a href="#similar" className="inline-block py-3 font-semibold text-accent underline underline-offset-4">
             Compare them
           </a>
         </p>
@@ -96,7 +102,7 @@ export default async function CompanyPage({ params }: Props) {
       )}
 
       <h2 className="mt-8 text-xl font-semibold">Details</h2>
-      <dl className="mt-3 divide-y divide-line rounded-lg border border-line bg-sheet">
+      <dl className="mt-3 divide-y divide-line rounded-md border border-line bg-sheet">
         <Detail label="Status">
           <StatusLabel status={company.status} />
         </Detail>
@@ -108,7 +114,7 @@ export default async function CompanyPage({ params }: Props) {
         </Detail>
         <Detail label="Old name">{company.oldName ?? "None on record"}</Detail>
         <Detail label="Company number">
-          <span className="font-mono text-base break-all">{company.companyNumber}</span>
+          <CompanyNumber number={company.companyNumber} />
         </Detail>
       </dl>
 
@@ -119,7 +125,7 @@ export default async function CompanyPage({ params }: Props) {
         ) : (
           <>
             <p className="mt-1">
-              <mark className="rounded-sm bg-differs px-1.5 py-0.5 text-ink">Highlighted</mark> details differ
+              <mark className="rounded-sm bg-differs px-1.5 text-ink">Highlighted</mark> details differ
               from {company.name} in {company.state}.
             </p>
             {(
@@ -130,12 +136,14 @@ export default async function CompanyPage({ params }: Props) {
               ] as const
             ).map(([relation, title]) => {
               const group = similar.filter((s) => s.relation === relation);
+              const isFirst = similar[0]?.relation === relation;
               return (
                 group.length > 0 && (
                   <CompanyList
                     key={relation}
                     title={title}
                     headingLevel={3}
+                    showColumns={isFirst}
                     compareWith={company}
                     companies={group.map((s) => ({
                       company: s.company,

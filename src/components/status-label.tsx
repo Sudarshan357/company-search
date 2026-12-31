@@ -2,7 +2,7 @@ import type { Status } from "../lib/companies/types";
 
 // Active stays quiet. The rest are filled in, because they are what a reader must not miss.
 const STYLE: Record<Status, string> = {
-  Active: "text-active xl:px-2",
+  Active: "text-active",
   Amalgamated: "bg-merged-tint px-2 text-merged",
   "Under Liquidation": "bg-liquidation-tint px-2 text-liquidation",
   "Strike Off": "bg-struck-tint px-2 text-struck",
@@ -16,10 +16,11 @@ const SHAPE: Record<Status, React.ReactNode> = {
   "Strike Off": <path d="m3.5 3.5 9 9m0-9-9 9" />,
 };
 
-export function StatusLabel({ status }: { status: Status }) {
+/** `inColumn` lines Active up with the filled labels above and below it. */
+export function StatusLabel({ status, inColumn }: { status: Status; inColumn?: boolean }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-sm font-semibold whitespace-nowrap ${STYLE[status]}`}
+      className={`inline-flex items-center gap-1.5 rounded-sm font-semibold whitespace-nowrap ${STYLE[status]} ${inColumn ? "xl:px-2" : ""}`}
     >
       <svg
         aria-hidden

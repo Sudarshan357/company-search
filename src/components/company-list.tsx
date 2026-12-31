@@ -35,7 +35,9 @@ function Fact({ label, labelled, differs, className = "", children }: FactProps)
       </dt>{" "}
       <dd className="inline">
         {differs ? (
-          <mark className="-mx-1 inline-block rounded-sm bg-differs px-1 text-inherit">
+          <mark
+            className={`inline-block rounded-sm bg-differs px-1 text-inherit ${labelled ? "xl:-mx-1" : "-mx-1"}`}
+          >
             {children}
             <span className="sr-only"> (different)</span>
           </mark>
@@ -80,7 +82,7 @@ function CompanyRow({ company, viaOldName, sameNameCount = 1, compareWith, Headi
       </div>
       <dl className="mt-1.5 grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-0.5 md:grid-cols-[11rem_9rem_minmax(0,1fr)] xl:contents">
         <Fact label="Status" differs={differing.has("status")} className="col-span-2 md:col-span-1">
-          <StatusLabel status={company.status} />
+          <StatusLabel status={company.status} inColumn />
         </Fact>
         <Fact label="State" differs={differing.has("state")}>
           {company.state}
