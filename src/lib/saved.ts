@@ -17,14 +17,16 @@ function read(): string[] {
   }
 }
 
-function change(next: string[]) {
-  saved = next;
+/** False when the browser couldn't store it, because storage is blocked or full. Nothing changes then. */
+function change(next: string[]): boolean {
   try {
     localStorage.setItem(SAVED_KEY, JSON.stringify(next));
   } catch {
-    // Storage can be blocked. The list then lasts until the page is loaded again.
+    return false;
   }
+  saved = next;
   for (const listener of listeners) listener();
+  return true;
 }
 
 function onOtherTab(e: StorageEvent) {
@@ -41,6 +43,8 @@ export function subscribeToSaved(listener: () => void) {
     if (listeners.size === 0) window.removeEventListener("storage", onOtherTab);
   };
 }
+
+export const SAVE_FAILED = "Couldn’t save on this device.";
 
 export const getSaved = () => (saved ??= read());
 

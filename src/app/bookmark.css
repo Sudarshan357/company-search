@@ -1,0 +1,52 @@
+/* Saving a company. See components/save-button.tsx. `data-last` is only there after a press, so a
+   bookmark that was already saved appears full at once when a page opens. */
+
+.bookmark {
+  position: relative;
+  display: grid;
+}
+/* A full bookmark over the empty one, uncovered from the bottom up. The shape starts 12% from each edge. */
+.bookmark-fill {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(88% 0 0);
+}
+[aria-pressed="true"] .bookmark-fill {
+  clip-path: inset(12% 0 0);
+}
+
+/* Lies over the row, so it never moves anything. Gone after 1.5 seconds. */
+.saved-label {
+  animation: saved-label 1500ms linear both;
+  pointer-events: none;
+  user-select: none;
+}
+@keyframes saved-label {
+  0%,
+  90% {
+    opacity: 1;
+    visibility: visible;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-last="saved"] .bookmark-fill {
+    transition: clip-path 300ms ease-in-out;
+  }
+  [data-last="removed"] .bookmark-fill {
+    transition: clip-path 200ms ease-in-out;
+  }
+  [data-last="saved"] .bookmark,
+  .count-bounce {
+    animation: small-bounce 300ms ease-in-out;
+  }
+}
+@keyframes small-bounce {
+  50% {
+    transform: scale(1.15);
+  }
+}

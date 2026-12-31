@@ -139,7 +139,7 @@ function CompanyRow({
           <p className="text-muted">{countCompanies(sameNameCount)} have this exact name</p>
         )}
       </div>
-      <dl className="mt-1 flex min-[20rem]:col-start-2 flex-wrap items-center gap-y-1 xl:contents">
+      <dl className="row-start-2 mt-1 flex min-[20rem]:col-start-2 flex-wrap items-center gap-y-1 xl:contents">
         <Fact label="State" className="order-2 xl:col-start-3 xl:row-start-1">
           <Different when={differing.has("state")}>{company.state}</Different>
           <span className="xl:hidden">,&nbsp;</span>
@@ -202,7 +202,7 @@ function CompanyRow({
           small
           number={company.companyNumber}
           name={company.name}
-          className="absolute top-1 right-1 xl:relative xl:inset-auto xl:col-start-7 xl:row-span-2 xl:row-start-1 xl:self-center"
+          className="absolute top-1 right-1 xl:relative xl:inset-auto xl:col-start-7 xl:row-span-2 xl:row-start-1 xl:place-self-center"
         />
       )}
       <svg

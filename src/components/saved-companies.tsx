@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { announce } from "../lib/announce";
 import type { Company } from "../lib/companies/types";
 import { countCompanies } from "../lib/format";
-import { clearSaved, removeSaved } from "../lib/saved";
+import { clearSaved, removeSaved, SAVE_FAILED } from "../lib/saved";
 import { buttonStyle } from "./button-style";
 import { CompanyList } from "./company-list";
 import { Message } from "./message";
@@ -40,7 +40,7 @@ export function SavedCompanies({ all }: { all: readonly Company[] }) {
               className={buttonStyle}
               onClick={() => {
                 if (!window.confirm(`Remove all ${companies.length} from your saved companies?`)) return;
-                clearSaved();
+                if (!clearSaved()) return announce(SAVE_FAILED);
                 announce("All saved companies removed");
                 moveFocus(0);
               }}
@@ -52,8 +52,8 @@ export function SavedCompanies({ all }: { all: readonly Company[] }) {
             companies={companies.map((company) => ({ company, viaOldName: false }))}
             onRemove={(company) => {
               const index = companies.indexOf(company);
-              removeSaved(company.companyNumber);
-              announce(`${company.name} removed`);
+              if (!removeSaved(company.companyNumber)) return announce(SAVE_FAILED);
+              announce(`Removed ${company.name}`);
               moveFocus(index);
             }}
           />
