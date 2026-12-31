@@ -16,7 +16,8 @@
     "test": "vitest run",
     "pretypecheck": "npm run build:data",
     "typecheck": "tsc --noEmit",
-    "quality": "tsx quality/report.ts"
+    "quality": "tsx quality/report.ts",
+    "scale": "tsx scale/run.ts"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
@@ -29,6 +30,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "0.28.2",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.18",
     "typescript": "^7.1.2",

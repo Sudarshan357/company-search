@@ -44,6 +44,7 @@ Then open http://localhost:3000.
 | `npm test` | Checks the CSV, then runs all tests |
 | `npm run typecheck` | Checks the types |
 | `npm run quality` | Measures how often a search shows the right company, and lists every failure |
+| `npm run scale` | Measures speed and memory with up to 100,000 made-up companies (about 3 minutes) |
 | `npm run build` | Checks the CSV and makes the production build |
 | `npm start` | Serves the production build |
 
