@@ -77,6 +77,12 @@ export function SearchPage({ companies, states }: { companies: number; states: n
 
   useEffect(() => rememberLimit(pageParams, limit), [pageParams, limit]);
 
+  // Letters typed before this page was ready are in the box, but not in the state yet.
+  useEffect(() => {
+    const typedEarly = input.current?.value;
+    if (typedEarly) setText(typedEarly);
+  }, []);
+
   function searchFor(value: string) {
     setText(value);
     setLimit(PAGE_SIZE);
@@ -94,7 +100,10 @@ export function SearchPage({ companies, states }: { companies: number; states: n
   return (
     <main>
       {/* The usual blue outline cannot be seen on blue, so focus is yellow here. */}
-      <div className="border-b border-band bg-band text-white [--focus:var(--color-focus-on-band)]">
+      <div
+        data-search-area
+        className="border-b border-band bg-band text-white [--focus:var(--color-focus-on-band)]"
+      >
         <div className="mx-auto w-full max-w-[79rem] px-4 pt-4 pb-4 md:px-8 md:pt-6 md:pb-6">
           <h1 className="text-[1.75rem] leading-tight font-semibold md:text-[2rem]">
             Find the right company
@@ -111,6 +120,7 @@ export function SearchPage({ companies, states }: { companies: number; states: n
             <label htmlFor="q">Company name, old name or company number</label>
             <div className="relative mt-1.5">
               <svg
+                data-search-icon
                 aria-hidden
                 viewBox="0 0 24 24"
                 className="pointer-events-none absolute top-1/2 left-3.5 size-6 -translate-y-1/2 fill-none stroke-accent stroke-[2.5]"
