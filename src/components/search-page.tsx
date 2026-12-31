@@ -7,6 +7,7 @@ import { recallLimit, rememberLimit, rememberPageParams, toPageParams } from "..
 import { MAX_QUERY_LENGTH } from "../lib/search/limits";
 import { takeSearchFocus } from "../lib/focus-search";
 import { BackToHome } from "./back-to-home";
+import { BarGlow } from "./bar-glow";
 import { buttonStyle, mainButtonStyle } from "./button-style";
 import { Examples } from "./examples";
 import { Filter } from "./filter";
@@ -159,14 +160,15 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
           {/* One glass bar on a wide screen. On a phone the filters sit under it. */}
           <form
             role="search"
-            className={`md:glass md:flex md:h-18 md:items-center md:rounded-2xl md:pr-2 md:pl-5 md:has-[#q:focus-visible]:outline-3 md:has-[#q:focus-visible]:outline-offset-2 md:has-[#q:focus-visible]:outline-accent ${compact ? "" : "xl:max-w-[44rem]"}`}
+            className={`md:glass md:relative md:flex md:h-18 md:items-center md:rounded-2xl md:pr-2 md:pl-5 ${compact ? "" : "xl:max-w-[44rem]"}`}
             onSubmit={(e) => {
               e.preventDefault();
               input.current?.blur(); // puts the phone keyboard away
               if (pageParams) setCompact(true);
             }}
           >
-            <div className="glass flex h-16 items-center rounded-2xl pr-1.75 max-md:has-[#q:focus-visible]:outline-3 max-md:has-[#q:focus-visible]:outline-offset-2 max-md:has-[#q:focus-visible]:outline-accent md:contents">
+            <div className="glass flex h-16 items-center rounded-2xl pr-1.75 max-md:relative md:contents">
+              <BarGlow />
               <SearchIcon className="hidden shrink-0 stroke-accent md:block" />
               <div className="relative h-full min-w-0 flex-1">
                 <label htmlFor="q" className="sr-only">

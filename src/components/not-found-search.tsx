@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BarGlow } from "./bar-glow";
 import { mainButtonStyle } from "./button-style";
 import { pageWidth, titleStyle } from "./page-top";
 import { MAX_QUERY_LENGTH } from "../lib/search/limits";
@@ -31,7 +32,8 @@ export function NotFoundSearch({ isCompany }: { isCompany: boolean }) {
             <label htmlFor="q" className="text-soft">
               Company name, old name or company number
             </label>
-            <div className="glass mt-2 flex h-16 items-center rounded-2xl pr-1.75 has-[#q:focus-visible]:outline-3 has-[#q:focus-visible]:outline-offset-2 has-[#q:focus-visible]:outline-accent md:h-18 md:pr-2">
+            <div className="glass relative mt-2 flex h-16 items-center rounded-2xl pr-1.75 md:h-18 md:pr-2">
+              <BarGlow />
               <input
                 id="q"
                 name="q"

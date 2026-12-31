@@ -49,9 +49,14 @@
   --color-glow-light: rgb(255 255 255 / 0.85);
   --color-glow-accent: rgb(15 85 99 / 0.2);
   --color-picture: #dcecee;
+  --color-running-light: #8fe3f0;
   --color-backdrop: rgb(6 24 28 / 0.5);
   --radius-card: 0.875rem;
-  --shadow-box: inset 0 1px 0 #ffffff, 0 0 0 1px rgb(15 85 99 / 0.16), 0 1rem 2rem rgb(15 85 99 / 0.14);
+  --shadow-box:
+    inset 0 1px 0 #ffffff, 0 0 0 1px rgb(15 85 99 / 0.16), 0 0 1.5rem rgb(28 140 160 / 0.22),
+    0 1rem 2rem rgb(15 85 99 / 0.14);
+  --shadow-selected:
+    inset 0 0 0 2px #0f5563, 0 0 0 4px rgb(28 140 160 / 0.22), 0 0 2.25rem rgb(28 140 160 / 0.5);
 }
 
 @layer base {
@@ -97,8 +102,11 @@
     --color-glow-light: rgb(127 208 220 / 0.14);
     --color-glow-accent: transparent;
     --color-picture: #dcecee;
+    --color-running-light: #f2fdff;
     --color-backdrop: rgb(6 24 28 / 0.5);
-    --shadow-box: 0 1rem 2rem rgb(0 0 0 / 0.3);
+    --shadow-box: 0 0 1.5rem rgb(127 208 220 / 0.14), 0 1rem 2rem rgb(0 0 0 / 0.3);
+    --shadow-selected:
+      inset 0 0 0 2px #7fd0dc, 0 0 0 4px rgb(127 208 220 / 0.2), 0 0 2.25rem rgb(127 208 220 / 0.38);
   }
   option {
     background: var(--color-sheet);
