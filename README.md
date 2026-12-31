@@ -58,3 +58,7 @@ To change the data, edit `companies.csv` and build again. A bad row stops the bu
 - A few unlisted names that look like a listed one are corrected to it, such as Sahara to Sahyadriya. The page never shows them as an exact match.
 - Smaller problems, such as six digits typed beside a name, are listed in [ARCHITECTURE.md](ARCHITECTURE.md#known-limits).
 - Names must be in English letters, and the CSV has no dates for name changes.
+
+## AI chats
+
+The AI chats for this project are in [ai-chats](ai-chats). The Claude Code chats were exported by a script from the saved chat files, and the ChatGPT chat with a chat exporter. The prompts, replies and mistakes are as they happened. Private details, such as personal file lists and account names, were cut and marked "[personal details removed]". Pictures are marked "not included".
