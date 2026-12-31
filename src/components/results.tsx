@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Fragment } from "react";
 import type { SearchResponse } from "../lib/api/search-response";
 import { countCompanies } from "../lib/format";
@@ -6,6 +7,7 @@ import type { Company, State } from "../lib/companies/types";
 import type { ReasonType } from "../lib/search";
 import { buttonStyle } from "./button-style";
 import { CompanyList, type ListedCompany } from "./company-list";
+import { Examples } from "./examples";
 import { Message } from "./message";
 
 const GROUP_TITLES: Record<ReasonType, string> = {
@@ -123,18 +125,14 @@ function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMo
   );
 }
 
-function NoMatch({ data, limit, onClear, onLimit }: ResultsProps) {
+function NoMatch({ data, limit, companies, onClear, onLimit, onExample }: ResultsProps) {
   // Suggestions are long shots, so show a few until asked for the rest.
   const showAll = limit > PAGE_SIZE;
   const closest = showAll ? data.closest : data.closest.slice(0, CLOSEST_SHOWN);
   const rest = data.closestTotal - closest.length;
-  const unknown = data.unknownWords.map((w) => `“${w}”`).join(", ");
   return (
     <>
       <Message title={`No company matches “${data.query}”`}>
-        {unknown && !data.numberCheck && (
-          <p className="mt-1 break-words">No name in the list contains {unknown}.</p>
-        )}
         <HiddenNote count={data.hiddenByFilters} noun="close name" onClear={onClear} />
       </Message>
       {closest.length > 0 && (
@@ -151,12 +149,20 @@ function NoMatch({ data, limit, onClear, onLimit }: ResultsProps) {
           )}
         </>
       )}
-      <h3 className="mt-6 font-semibold">What to try</h3>
-      <ul className="mt-2 list-disc space-y-1 pl-5">
-        <li>Type only the first word of the name.</li>
-        <li>Try a name the company used before.</li>
-        <li>Use the 21-character company number, if you have it.</li>
-      </ul>
+      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+        <section>
+          <h2 className="font-semibold">What to try</h2>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>Type only the first word of the name.</li>
+            <li>Try a name the company used before.</li>
+            <li>Use the 21-character company number, if you have it.</li>
+          </ul>
+          <Link href="/companies" prefetch={false} className={`mt-4 ${buttonStyle}`}>
+            Browse all {companies} companies
+          </Link>
+        </section>
+        <Examples onSearch={onExample} />
+      </div>
     </>
   );
 }
@@ -165,6 +171,9 @@ interface ResultsProps {
   data: SearchResponse;
   limit: number;
   hasFilters: boolean;
+  /** How many companies there are to browse. */
+  companies: number;
+  onExample: (text: string) => void;
   onClear: () => void;
   onLimit: (limit: number) => void;
   onState: (state: State) => void;

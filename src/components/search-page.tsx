@@ -208,6 +208,12 @@ export function SearchPage({ companies, states }: { companies: number; states: n
                 setLimit(PAGE_SIZE);
               }}
               hasFilters={Boolean(state || status)}
+              companies={companies}
+              onExample={(example) => {
+                // A filter that is still set could hide what the example is there to show.
+                clearFilters();
+                searchFor(example);
+              }}
               onLimit={(next) => {
                 // While a new search loads, these buttons still belong to the old one.
                 if (data.query === text.trim()) setLimit(next);
