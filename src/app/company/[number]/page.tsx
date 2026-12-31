@@ -15,8 +15,7 @@ interface Props {
 }
 
 /** Every company page is built ahead of time. */
-export const generateStaticParams = () =>
-  getAllCompanies().map((c) => ({ number: c.companyNumber }));
+export const generateStaticParams = () => getAllCompanies().map((c) => ({ number: c.companyNumber }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const company = getCompany((await params).number);
@@ -92,7 +91,10 @@ export default async function CompanyPage({ params }: Props) {
       {sameNameCount > 1 && (
         <p className="mt-6 rounded-md bg-notice px-4 py-1 md:px-5">
           <strong className="font-semibold">{sameNameCount} companies have this exact name.</strong>{" "}
-          <a href="#similar" className="inline-block py-3 font-semibold text-accent underline underline-offset-4">
+          <a
+            href="#similar"
+            className="inline-block py-3 font-semibold text-accent underline underline-offset-4"
+          >
             Compare them
           </a>
         </p>
@@ -125,8 +127,8 @@ export default async function CompanyPage({ params }: Props) {
         ) : (
           <>
             <p className="mt-1">
-              <mark className="rounded-sm bg-differs px-1.5 text-ink">Highlighted</mark> details differ
-              from {company.name} in {company.state}.
+              <mark className="rounded-sm bg-differs px-1.5 text-ink">Highlighted</mark> details differ from{" "}
+              {company.name} in {company.state}.
             </p>
             {(
               [

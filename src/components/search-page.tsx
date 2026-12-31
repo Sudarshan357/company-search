@@ -7,6 +7,7 @@ import { recallLimit, rememberLimit, rememberPageParams, toPageParams } from "..
 import { MAX_QUERY_LENGTH } from "../lib/search/limits";
 import { buttonStyle } from "./button-style";
 import { HomeStart } from "./home-start";
+import { Message } from "./message";
 import { PAGE_SIZE, Results } from "./results";
 import { useSearch } from "./use-search";
 
@@ -183,16 +184,17 @@ export function SearchPage({ companies, states }: { companies: number; states: n
       >
         {phase === "idle" && <HomeStart onSearch={searchFor} />}
         {phase === "too_long" && (
-          <p className="text-lg">
-            That’s too long to be a company name. Keep it under {MAX_QUERY_LENGTH} characters.
-          </p>
+          <Message
+            title={`That’s too long to be a company name. Keep it under ${MAX_QUERY_LENGTH} characters.`}
+          />
         )}
         {phase === "error" && (
           <div role="alert">
-            <p className="text-lg font-semibold">{view.errorMessage}</p>
-            <button type="button" onClick={retry} className={`mt-3 ${buttonStyle}`}>
-              Try again
-            </button>
+            <Message title={view.errorMessage ?? "Something went wrong."}>
+              <button type="button" onClick={retry} className={`mt-3 ${buttonStyle}`}>
+                Try again
+              </button>
+            </Message>
           </div>
         )}
         {phase === "loading" && !data && <p className="text-muted">Searching…</p>}

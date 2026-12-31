@@ -6,6 +6,7 @@ import type { Company, State } from "../lib/companies/types";
 import type { ReasonType } from "../lib/search";
 import { buttonStyle } from "./button-style";
 import { CompanyList, type ListedCompany } from "./company-list";
+import { Message } from "./message";
 
 const GROUP_TITLES: Record<ReasonType, string> = {
   exact_number: "Exact company number",
@@ -129,11 +130,12 @@ function NoMatch({ data, limit, onClear, onLimit }: ResultsProps) {
   const unknown = data.unknownWords.map((w) => `“${w}”`).join(", ");
   return (
     <>
-      <h2 className="text-xl font-semibold break-words">No company matches “{data.query}”</h2>
-      {unknown && !data.numberCheck && (
-        <p className="mt-1 break-words">No name in the list contains {unknown}.</p>
-      )}
-      <HiddenNote count={data.hiddenByFilters} noun="close name" onClear={onClear} />
+      <Message title={`No company matches “${data.query}”`}>
+        {unknown && !data.numberCheck && (
+          <p className="mt-1 break-words">No name in the list contains {unknown}.</p>
+        )}
+        <HiddenNote count={data.hiddenByFilters} noun="close name" onClear={onClear} />
+      </Message>
       {closest.length > 0 && (
         <>
           <CompanyList dashed title="Closest names (not a match)" companies={closest} />
@@ -173,15 +175,16 @@ export function Results(props: ResultsProps) {
     case "no_match":
       return <NoMatch {...props} />;
     case "no_searchable_text":
-      return <p className="text-lg">Type a name in English letters, or a company number.</p>;
+      return <Message title="Type a name in English letters, or a company number." />;
     case "too_general":
-      return <p className="text-lg">That’s too short or too common to search. Add the company’s own name.</p>;
+      return <Message title="That’s too short or too common to search. Add the company’s own name." />;
     case "filtered_out":
       return (
         <>
           <StateConflict data={data} onState={onState} />
-          <h2 className="text-xl font-semibold">Nothing matches with these filters</h2>
-          <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
+          <Message title="Nothing matches with these filters">
+            <HiddenNote count={data.hiddenByFilters} noun="match" onClear={onClear} />
+          </Message>
         </>
       );
   }
