@@ -14,6 +14,9 @@ const COLUMNS =
 const COLUMNS_WITH_REMOVE =
   "xl:grid-cols-[2.625rem_minmax(0,1fr)_9.375rem_11.875rem_8.125rem_8.125rem_6.5rem_1.25rem] xl:gap-x-0";
 
+/** Text that differs from the company it is compared with. */
+export const differentStyle = "font-semibold underline decoration-accent decoration-2 underline-offset-4";
+
 export interface ListedCompany {
   company: Company;
   /** The old name is why this company is listed. */
@@ -64,19 +67,16 @@ function Fact({ label, labelled, className = "", children }: FactProps) {
   );
 }
 
-/** `afterLabel` keeps the mark off the label that stands before it on a phone. */
-function Different({
-  when,
-  afterLabel,
-  children,
-}: {
-  when: boolean;
-  afterLabel?: boolean;
-  children: React.ReactNode;
-}) {
+/**
+ * Marks a fact that differs: a line under text, a ring around a status label. Neither takes any room,
+ * so everything stays lined up with the other rows.
+ */
+function Different({ when, ring, children }: { when: boolean; ring?: boolean; children: React.ReactNode }) {
   if (!when) return children;
   return (
-    <mark className={`inline-block rounded-sm bg-pale px-1 text-ink ${afterLabel ? "xl:-mx-1" : "-mx-1"}`}>
+    <mark
+      className={`bg-transparent text-inherit ${ring ? "inline-block rounded-full outline-2 outline-offset-2 outline-accent" : differentStyle}`}
+    >
       {children}
       <span className="sr-only"> (different)</span>
     </mark>
@@ -145,7 +145,7 @@ function CompanyRow({
           <span className="xl:hidden">,&nbsp;</span>
         </Fact>
         <Fact label="Status" className="order-1 basis-full xl:col-start-4 xl:row-start-1">
-          <Different when={differing.has("status")}>
+          <Different ring when={differing.has("status")}>
             <StatusLabel status={company.status} />
           </Different>
         </Fact>
@@ -156,9 +156,7 @@ function CompanyRow({
           className="order-3 tabular-nums md:basis-3/5 xl:col-start-5 xl:row-start-1"
         >
           <span className="xl:hidden">
-            <Different afterLabel when={differing.has("year")}>
-              {company.incorporated.slice(0, 4)}
-            </Different>
+            <Different when={differing.has("year")}>{company.incorporated.slice(0, 4)}</Different>
           </span>
           <span className="hidden xl:inline">
             <Different when={isOtherDate}>{formatShortDate(company.incorporated)}</Different>
@@ -181,9 +179,7 @@ function CompanyRow({
           labelled
           className="order-5 text-muted tabular-nums xl:col-start-6 xl:row-start-1 xl:text-ink"
         >
-          <Different afterLabel when={differing.has("capital")}>
-            {formatCapital(company.paidUpCapitalInr)}
-          </Different>
+          <Different when={differing.has("capital")}>{formatCapital(company.paidUpCapitalInr)}</Different>
         </Fact>
       </dl>
       {/* Both sit above the row's link, so pressing them never opens the company. */}
