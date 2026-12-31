@@ -7,8 +7,16 @@ import { CompanyNumber } from "../../../components/company-number";
 import { CopyButton } from "../../../components/copy-button";
 import { StatusLabel } from "../../../components/status-label";
 import { getAllCompanies, getCompany, getRelated } from "../../../lib/companies/service";
-import type { Company } from "../../../lib/companies/types";
+import type { Company, Status } from "../../../lib/companies/types";
 import { formatCapital, formatDate, formatRupees } from "../../../lib/format";
+
+/** What a status means, for people who don't meet these words every day. */
+const STATUS_MEANING: Record<Status, string | null> = {
+  Active: null,
+  Amalgamated: "This company has merged into another company.",
+  "Strike Off": "This company has been removed from the register.",
+  "Under Liquidation": "This company is being closed and its assets sold to pay its debts.",
+};
 
 interface Props {
   params: Promise<{ number: string }>;
@@ -68,6 +76,7 @@ export default async function CompanyPage({ params }: Props) {
   const company = getCompany(number);
   if (!company) notFound(); // Lower-case numbers were already redirected in proxy.ts.
   const { similar, oldNameNowUsedBy } = getRelated(company);
+  const statusMeaning = STATUS_MEANING[company.status];
   const sameNameCount = 1 + similar.filter((s) => s.relation === "same_name").length;
 
   return (
@@ -80,6 +89,7 @@ export default async function CompanyPage({ params }: Props) {
       <p className="mt-2 text-lg">
         <StatusLabel status={company.status} />
       </p>
+      {statusMeaning && <p className="mt-1">{statusMeaning}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <p className="mr-3 w-full text-lg md:w-auto">
           <CompanyNumber number={company.companyNumber} />
@@ -105,18 +115,11 @@ export default async function CompanyPage({ params }: Props) {
 
       <h2 className="mt-8 text-xl font-semibold">Details</h2>
       <dl className="mt-3 divide-y divide-line rounded-md border border-line bg-sheet">
-        <Detail label="Status">
-          <StatusLabel status={company.status} />
-        </Detail>
         <Detail label="State">{company.state}</Detail>
         <Detail label="Incorporated">{formatDate(company.incorporated)}</Detail>
         <Detail label="Paid-up capital">
           {formatRupees(company.paidUpCapitalInr)}{" "}
           <span className="text-muted">({formatCapital(company.paidUpCapitalInr)})</span>
-        </Detail>
-        <Detail label="Old name">{company.oldName ?? "None on record"}</Detail>
-        <Detail label="Company number">
-          <CompanyNumber number={company.companyNumber} />
         </Detail>
       </dl>
 

@@ -13,6 +13,8 @@
   --color-line: #d9dfe6;
   --color-edge: #76828e;
   --color-accent: #1b4b8f;
+  --color-band: #12305c;
+  --color-focus-on-band: #ffd166;
   --color-notice: #eaf0f8;
   --color-former: #fff1c2;
   --color-differs: #d6e4f7;
@@ -38,7 +40,7 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid var(--color-accent);
+    outline: 3px solid var(--focus, var(--color-accent));
     outline-offset: 2px;
   }
 }

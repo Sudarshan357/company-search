@@ -1,10 +1,5 @@
 import { CompanyNumber, numberParts } from "./company-number";
-
-const EXAMPLES = [
-  ["Vasundhra Chemicals", "Five companies share this name"],
-  ["kaveria trading", "Spelling mistakes are fine"],
-  ["Everline Foods", "Old names work too"],
-] as const;
+import { Examples } from "./examples";
 
 const SAMPLE_NUMBER = "U24354DL2019PTC133291";
 /** One for each part of the number, in order. */
@@ -46,23 +41,7 @@ export function HomeStart({ onSearch }: { onSearch: (text: string) => void }) {
     <>
       <p>Different companies can share a name. Search, then check the details before you pick.</p>
       <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
-        <section>
-          <h2 className="font-semibold">Try an example</h2>
-          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-md border border-line bg-sheet">
-            {EXAMPLES.map(([example, what]) => (
-              <li key={example}>
-                <button
-                  type="button"
-                  onClick={() => onSearch(example)}
-                  className="w-full px-4 py-3 text-left hover:bg-hover focus-visible:-outline-offset-3 md:px-5"
-                >
-                  <span className="block font-semibold break-words text-accent">{example}</span>
-                  <span className="block text-muted">{what}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Examples onSearch={onSearch} />
         <NumberGuide />
       </div>
     </>
