@@ -19,16 +19,18 @@ function Filter({
   options,
   value,
   onChange,
+  className,
 }: {
   label: string;
   all: string;
   options: readonly string[];
   value: string;
   onChange: (value: string) => void;
+  className: string;
 }) {
   const id = useId();
   return (
-    <div className="min-w-0 flex-1 md:max-w-56">
+    <div className={`relative min-w-0 md:max-w-56 md:flex-1 ${className}`}>
       {/* "All states" and "Kerala" already say what this is to anyone who can see it. */}
       <label htmlFor={id} className="sr-only">
         {label}
@@ -37,13 +39,22 @@ function Filter({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`h-12 w-full rounded-md px-3 text-ink ${value ? "bg-differs font-semibold" : "bg-sheet"}`}
+        className={`h-12 w-full appearance-none rounded-xl pr-[calc(16px+0.625rem)] pl-3 text-ellipsis text-ink ${value ? "bg-differs font-semibold" : "bg-sheet"}`}
       >
         <option value="">{all}</option>
         {options.map((o) => (
           <option key={o}>{o}</option>
         ))}
       </select>
+      {/* The browser's own arrow cannot be moved away from the edge. */}
+      <svg
+        data-arrow
+        aria-hidden
+        viewBox="0 0 10 6"
+        className="pointer-events-none absolute top-1/2 right-[16px] w-2.5 -translate-y-1/2 fill-none stroke-ink stroke-2"
+      >
+        <path d="m1 1 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </div>
   );
 }
@@ -137,10 +148,21 @@ export function SearchPage({ companies, states }: { companies: number; states: n
                 autoCorrect="off"
                 autoCapitalize="off"
                 spellCheck={false}
+                placeholder=" "
                 value={text}
                 onChange={(e) => searchFor(e.target.value)}
-                className="h-16 w-full rounded-md bg-sheet pr-18 text-ink pl-12 text-lg md:pr-20 md:pl-13 md:text-xl"
+                className="peer h-16 w-full rounded-2xl bg-sheet pr-18 text-ink pl-12 text-lg md:pr-20 md:pl-13 md:text-xl"
               />
+              {/* A real placeholder cannot differ by screen size. This shows only while the box is empty. */}
+              <span
+                data-hint
+                aria-hidden
+                className="pointer-events-none invisible absolute inset-y-0 right-3 left-12 flex items-center text-lg leading-none text-muted select-none peer-placeholder-shown:visible md:left-13 md:text-xl"
+              >
+                <span>
+                  Try Vasundhra Chemicals<span className="hidden md:inline"> or a company number</span>
+                </span>
+              </span>
               {text && (
                 <button
                   type="button"
@@ -160,6 +182,7 @@ export function SearchPage({ companies, states }: { companies: number; states: n
             <div className="mt-3 flex flex-col gap-3 min-[20rem]:flex-row">
               <Filter
                 label="State"
+                className="flex-5"
                 all="All states"
                 options={STATES}
                 value={state}
@@ -170,6 +193,7 @@ export function SearchPage({ companies, states }: { companies: number; states: n
               />
               <Filter
                 label="Status"
+                className="flex-6" // "Under Liquidation" needs the room on a phone.
                 all="All statuses"
                 options={STATUSES}
                 value={status}

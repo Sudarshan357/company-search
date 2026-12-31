@@ -57,14 +57,14 @@ interface RowProps extends ListedCompany {
 function CompanyRow({ company, viaOldName, sameNameCount = 1, compareWith, Heading }: RowProps) {
   const differing = compareWith ? differences(compareWith, company) : new Set<FactName>();
   return (
-    <li className={`relative px-4 py-3.5 hover:bg-hover md:px-5 ${COLUMNS}`}>
+    <li className={`group relative px-4 py-3.5 hover:bg-hover md:px-5 ${COLUMNS}`}>
       <div className="min-w-0">
         <Heading className="text-lg leading-6 font-semibold text-balance">
           {/* The link covers the whole row, so all of it can be tapped, and shows focus on all of it. */}
           <Link
             href={`/company/${company.companyNumber}`}
             prefetch={false}
-            className="text-accent underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
+            className="text-accent underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent group-first:after:rounded-t-xl group-last:after:rounded-b-xl"
           >
             {company.name}
           </Link>
@@ -146,7 +146,7 @@ export function CompanyList({
           ))}
       </div>
       <ul
-        className={`divide-y divide-line overflow-hidden rounded-lg border bg-sheet ${dashed ? "border-dashed border-edge" : "border-line"}`}
+        className={`divide-y divide-line overflow-hidden rounded-xl border bg-sheet ${dashed ? "border-dashed border-edge" : "border-line"}`}
       >
         {companies.map((c) => (
           <CompanyRow
