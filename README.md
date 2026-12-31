@@ -80,7 +80,7 @@ To change the data, edit `companies.csv` and build again. A bad row stops the bu
 
 ## How I used AI
 
-I built this with Claude Code: I set the rules, it wrote the code, and I checked the results. These are five times I had to correct it. Times are as written in the chat file, in UTC.
+I planned this with ChatGPT and built it with Claude Code: I set the rules, it wrote the code, and I checked the results. These are five times I had to correct Claude. Times are as written in the chat file, in UTC.
 
 1. **Its test typos were not real ones.** It reported that 2,400 names with random typos were all found. People don't make random typos, so I gave it six realistic searches, such as "Vasundhara Chemicals" and "Sahyadriya Health Care". "Kaveriya Infrastructure" found nothing. That was fixed, and all six became tests. [Main chat](ai-chats/2026-12-30-19-50-company-search-page-for-cas-and-lawyers-998892fb.md), 30 Dec, 20:33
 2. **Pasted company numbers failed.** Its tests passed, but `CIN: U16488TG1997PTC100685` said "No company matches" although the company exists. Now the number is picked out of any text, and the page warns when the name beside it belongs to another company. [Main chat](ai-chats/2026-12-30-19-50-company-search-page-for-cas-and-lawyers-998892fb.md), 30 Dec, 21:13
