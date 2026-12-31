@@ -15,7 +15,7 @@ const MEANINGS = [
 
 function NumberGuide() {
   return (
-    <section className="mt-8 rounded-card border border-line bg-sheet px-4 py-5 md:px-6">
+    <section className="mt-8 rounded-card border border-line px-4 py-5 md:px-6">
       <h2 className="text-lg font-semibold">How to read a company number</h2>
       <p className="mt-2 text-lg lg:sr-only">
         <CompanyNumber number={SAMPLE_NUMBER} />

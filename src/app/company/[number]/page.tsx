@@ -5,10 +5,10 @@ import { BackToSearch } from "../../../components/back-to-search";
 import { CompanyList } from "../../../components/company-list";
 import { CompanyNumber } from "../../../components/company-number";
 import { CopyButton } from "../../../components/copy-button";
-import { PageTop, titleStyle } from "../../../components/page-top";
+import { pageWidth, titleStyle } from "../../../components/page-top";
 import { StatusLabel } from "../../../components/status-label";
 import { getAllCompanies, getCompany, getRelated } from "../../../lib/companies/service";
-import { STATE_CODES, type Company, type Status } from "../../../lib/companies/types";
+import type { Company, Status } from "../../../lib/companies/types";
 import { formatCapital, formatDate, formatRupees } from "../../../lib/format";
 
 /** What a status means, for people who don't meet these words every day. */
@@ -37,16 +37,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="px-4 py-3 md:grid md:grid-cols-[11rem_1fr] md:px-5">
+    <div className="rounded-card border border-line px-4 py-3 md:px-6 md:py-4">
       <dt className="text-muted">{label}</dt>
-      <dd>{children}</dd>
+      <dd className="text-lg font-semibold md:text-xl">{children}</dd>
     </div>
   );
 }
 
 function OldNameNotice({ oldName, holders }: { oldName: string; holders: Company[] }) {
   return (
-    <section className="mt-6 rounded-card bg-former px-4 py-3.5 md:px-5">
+    <section className="mt-6 rounded-card bg-warning px-4 py-4 text-on-warning md:px-6">
       <h2 className="text-lg font-semibold">
         {holders.length === 1
           ? "This company’s old name now belongs to another company"
@@ -61,7 +61,7 @@ function OldNameNotice({ oldName, holders }: { oldName: string; holders: Company
             <Link
               href={`/company/${c.companyNumber}`}
               prefetch={false}
-              className="inline-block py-3 font-semibold text-accent underline underline-offset-4"
+              className="inline-block py-2.5 font-semibold text-warning-link underline underline-offset-4 focus-visible:outline-warning-link"
             >
               {c.name}, {c.state}, {c.incorporated.slice(0, 4)}
             </Link>
@@ -82,35 +82,30 @@ export default async function CompanyPage({ params }: Props) {
 
   return (
     <main>
-      <PageTop>
+      <div className={`${pageWidth} pt-3 pb-12 md:pt-6`}>
         <BackToSearch />
-        <div className="mt-2 flex gap-4">
-          {/* The state is also written out below, so this is only for the eye. */}
-          <span
-            aria-hidden
-            className="hidden size-14 shrink-0 place-items-center rounded-xl bg-sheet text-xl font-semibold text-accent select-none dark:bg-tile dark:text-on-tile md:grid"
-          >
-            {STATE_CODES[company.state]}
-          </span>
-          <div className="min-w-0">
-            <h1 className={titleStyle}>{company.name}</h1>
-            {company.oldName && <p className="mt-1 text-lg text-soft">Formerly {company.oldName}</p>}
-            <p className="mt-2.5">
-              <StatusLabel status={company.status} />
-            </p>
-            {statusMeaning && <p className="mt-1">{statusMeaning}</p>}
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <p className="mr-3 w-full text-lg md:w-auto">
-                <CompanyNumber number={company.companyNumber} />
-              </p>
-              <CopyButton what="number" text={company.companyNumber} />
-              <CopyButton what="link" />
-            </div>
-          </div>
+        <h1 className={`mt-2 ${titleStyle}`}>{company.name}</h1>
+        {company.oldName && (
+          <p className="mt-1">
+            <span className="rounded-[0.3125rem] bg-former box-decoration-clone px-1.75 py-0.5 text-on-former">
+              Formerly {company.oldName}
+            </span>
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <p>
+            <StatusLabel status={company.status} />
+          </p>
+          {statusMeaning && <p>{statusMeaning}</p>}
         </div>
-      </PageTop>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <p className="mr-2 w-full text-xl md:w-auto md:text-[1.375rem]">
+            <CompanyNumber number={company.companyNumber} />
+          </p>
+          <CopyButton what="number" text={company.companyNumber} />
+          <CopyButton what="link" />
+        </div>
 
-      <div className="mx-auto w-full max-w-[79rem] px-4 pb-12 md:px-8 md:pt-2">
         {sameNameCount > 1 && (
           <p className="mt-6 rounded-card bg-notice px-4 py-1 md:px-5">
             <strong className="font-semibold">{sameNameCount} companies have this exact name.</strong>{" "}
@@ -126,18 +121,20 @@ export default async function CompanyPage({ params }: Props) {
           <OldNameNotice oldName={company.oldName} holders={oldNameNowUsedBy} />
         )}
 
-        <h2 className="mt-7 text-2xl font-semibold">Details</h2>
-        <dl className="mt-3 divide-y divide-line rounded-card border border-line bg-sheet">
+        <h2 className="mt-8 text-xl font-semibold">Details</h2>
+        <dl className="mt-3 grid gap-3 md:grid-cols-3 md:gap-4">
           <Detail label="State">{company.state}</Detail>
           <Detail label="Incorporated">{formatDate(company.incorporated)}</Detail>
           <Detail label="Paid-up capital">
             {formatRupees(company.paidUpCapitalInr)}{" "}
-            <span className="text-muted">({formatCapital(company.paidUpCapitalInr)})</span>
+            <span className="inline-block font-normal text-muted">
+              ({formatCapital(company.paidUpCapitalInr)})
+            </span>
           </Detail>
         </dl>
 
-        <section id="similar" className="mt-10 scroll-mt-4">
-          <h2 className="text-2xl font-semibold text-balance">Companies with the same or similar name</h2>
+        <section id="similar" className="mt-8 scroll-mt-4">
+          <h2 className="text-xl font-semibold text-balance">Companies with the same or similar name</h2>
           {similar.length === 0 ? (
             <p className="mt-1">No other company in the list has a name like this one.</p>
           ) : (

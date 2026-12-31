@@ -20,7 +20,7 @@ const SCRIPT = `(function () {
     var center = function (r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
     var events = ["keydown", "wheel", "scroll", "touchmove", "pagehide"];
 
-    // Without these the light blue screen and the magnifying glass fade where they are. They only
+    // Without these the coloured screen and the magnifying glass fade where they are. They only
     // move on a device that is quick enough, or the move would stutter.
     var started = performance.now(), last = started, longest = 0, playing = true;
     var watch = function (now) {

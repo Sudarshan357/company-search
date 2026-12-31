@@ -96,7 +96,7 @@ function StateConflict({ data, onState }: Pick<ResultsProps, "data" | "onState">
   const typed = data.stateInText;
   if (!typed?.filterState) return null;
   return (
-    <div className="mb-4 rounded-card bg-former px-4 py-3.5 md:px-5">
+    <div className="mb-4 rounded-card bg-warning px-4 py-3.5 text-on-warning md:px-5">
       <h2 className="text-lg font-semibold">
         You typed {typed.state}, but the State filter is set to {typed.filterState}
       </h2>
@@ -237,7 +237,9 @@ export function Results(props: ResultsProps) {
     <>
       <StateConflict data={data} onState={onState} />
       {notice ? (
-        <div className={`rounded-card px-4.5 py-3.5 md:px-5 ${notice.warning ? "bg-former" : "bg-notice"}`}>
+        <div
+          className={`rounded-card px-4.5 py-3.5 md:px-5 ${notice.warning ? "bg-warning text-on-warning" : "bg-notice"}`}
+        >
           <NoticeTitle {...notice} />
           {notice.detail && <p className="mt-0.5 break-words">{notice.detail}</p>}
         </div>

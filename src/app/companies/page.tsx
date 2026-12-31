@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BackToSearch } from "../../components/back-to-search";
 import { CompanyList } from "../../components/company-list";
 import { aToZ } from "../../lib/companies/a-to-z";
-import { PageTop, titleStyle } from "../../components/page-top";
+import { pageWidth, titleStyle } from "../../components/page-top";
 import { getAllCompanies } from "../../lib/companies/service";
 
 export const metadata: Metadata = { title: "All companies" };
@@ -16,11 +16,9 @@ export default function AllCompaniesPage() {
 
   return (
     <main>
-      <PageTop>
+      <div className={`${pageWidth} pt-3 pb-12 md:pt-6`}>
         <BackToSearch />
         <h1 className={`mt-2 ${titleStyle}`}>All {companies.length} companies</h1>
-      </PageTop>
-      <div className="mx-auto w-full max-w-[79rem] px-4 pb-12 md:px-8 md:pt-2">
         {letters.map((letter, i) => (
           <CompanyList
             key={letter}

@@ -24,7 +24,7 @@ export function Filter({ label, all, options, value, onChange, className }: Filt
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`h-12 w-full appearance-none rounded-xl border border-pale pr-[calc(16px+0.625rem)] pl-3 text-ellipsis text-ink md:field-sizing-content md:border-0 md:pr-9 md:pl-3.75 ${value ? "bg-pale font-semibold" : "bg-sheet"}`}
+        className={`h-12 w-full appearance-none rounded-xl border border-pale pr-[calc(16px+0.625rem)] pl-3 text-ellipsis text-ink md:field-sizing-content md:border-0 md:pr-9 md:pl-3.75 ${value ? "bg-pale font-semibold" : "bg-sheet md:bg-transparent"}`}
       >
         <option value="">{all}</option>
         {options.map((o) => (

@@ -2,15 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DarkModeButton } from "../components/dark-mode-button";
 import { SavedTheme } from "../components/saved-theme";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { pageWidth } from "../components/page-top";
+import { display, mono, sans } from "./fonts";
 import "./globals.css";
-
-const sans = IBM_Plex_Sans({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "600"],
-  variable: "--font-plex-sans",
-});
-const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: "400", variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
   title: "Company search",
@@ -19,11 +13,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html
+      lang="en-IN"
+      className={`${sans.variable} ${mono.variable} ${display.variable}`}
+      suppressHydrationWarning
+    >
       <body className="flex min-h-dvh flex-col">
         <SavedTheme />
         <header className="border-b border-line bg-sheet">
-          <div className="mx-auto w-full max-w-[79rem] flex flex-wrap items-center justify-between gap-x-3 px-4 py-2.5 md:px-8">
+          <div className={`${pageWidth} flex min-h-17 flex-wrap items-center justify-between gap-x-3 py-2`}>
             {/* A full page load on purpose: it always gives a fresh, empty search. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
@@ -42,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link
                 href="/companies"
                 prefetch={false}
-                className="inline-flex min-h-12 items-center font-semibold text-accent underline-offset-4 hover:underline"
+                className="hidden min-h-12 items-center font-semibold text-accent underline-offset-4 hover:underline md:inline-flex"
               >
                 Browse all
               </Link>
@@ -52,9 +50,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
         <div className="flex-1">{children}</div>
         <footer className="border-t border-line">
-          <p className="mx-auto w-full max-w-[79rem] px-4 py-5 text-muted md:px-8">
-            A take-home project for FileSure. Not an official FileSure site. All companies are made up.
-          </p>
+          <div className={`${pageWidth} py-2.5 text-muted md:py-4.5`}>
+            {/* On a phone the top has no room for these. */}
+            <nav aria-label="More" className="flex flex-wrap gap-x-6 md:hidden">
+              <Link
+                href="/companies"
+                prefetch={false}
+                className="inline-flex min-h-12 items-center font-semibold text-accent underline-offset-4 hover:underline"
+              >
+                Browse all
+              </Link>
+            </nav>
+            <p className="max-md:py-2">
+              A take-home project for FileSure. Not an official FileSure site. All companies are made up.
+            </p>
+          </div>
         </footer>
       </body>
     </html>

@@ -7,7 +7,7 @@ import { StatusLabel } from "./status-label";
 
 /** State tile, name, state, status, date, capital, arrow. Below this width the facts sit under the name. */
 const COLUMNS =
-  "xl:grid-cols-[2.625rem_minmax(0,1fr)_10.625rem_11.875rem_9.375rem_8.125rem_1.25rem] xl:gap-x-0";
+  "xl:grid-cols-[2.625rem_minmax(0,1fr)_9.375rem_11.875rem_8.125rem_8.125rem_1.25rem] xl:gap-x-0";
 
 export interface ListedCompany {
   company: Company;
@@ -95,7 +95,7 @@ function CompanyRow({
   const isOtherDate = compareWith !== undefined && compareWith.incorporated !== company.incorporated;
   return (
     <li
-      className={`group relative grid gap-x-3 min-[20rem]:grid-cols-[2.625rem_minmax(0,1fr)] px-4 py-3.5 hover:bg-hover xl:px-5 xl:py-3 ${COLUMNS}`}
+      className={`group relative grid gap-x-3 min-[20rem]:grid-cols-[2.625rem_minmax(0,1fr)] px-4 py-3.5 hover:bg-hover xl:px-6 xl:py-3 ${COLUMNS}`}
     >
       {/* The state is also written out, so this is only for the eye. Very large text needs the room. */}
       <span
@@ -221,7 +221,7 @@ export function CompanyList({
         {showColumns && (
           <div
             aria-hidden
-            className={`hidden border-b border-line bg-head px-5 py-2.5 text-muted xl:grid ${COLUMNS}`}
+            className={`hidden border-b border-line bg-head px-6 py-3 text-muted xl:grid ${COLUMNS}`}
           >
             <span className="col-span-2">Company</span>
             {["State", "Status", "Registered", "Paid-up capital"].map((c) => (

@@ -6,11 +6,12 @@ import { STATE_CODES, STATUSES, type Company } from "../lib/companies/types";
 import { recallLimit, rememberLimit, rememberPageParams, toPageParams } from "../lib/last-search";
 import { MAX_QUERY_LENGTH } from "../lib/search/limits";
 import { buttonStyle, mainButtonStyle } from "./button-style";
-import { Drawing } from "./drawing";
 import { Examples } from "./examples";
 import { Filter } from "./filter";
+import { HeroPicture } from "./hero-picture";
 import { HomeStart } from "./home-start";
 import { Message } from "./message";
+import { pageWidth } from "./page-top";
 import { PAGE_SIZE, Results } from "./results";
 import { useSearch } from "./use-search";
 
@@ -91,36 +92,34 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
 
   return (
     <main>
-      <div data-search-area className="bg-band">
-        <div
-          className={`relative mx-auto w-full max-w-[79rem] px-4 md:px-8 ${compact ? "py-4 md:py-6" : "pt-6 md:pt-11"}`}
-        >
+      <div data-search-area className={`glow ${compact ? "[--glow-end:100%]" : ""}`}>
+        <div className={`relative ${pageWidth} ${compact ? "py-4 md:py-6" : "pt-6 pb-2 md:pt-14 xl:pb-0"}`}>
           <h1
             className={
               compact
                 ? "sr-only"
-                : "text-[2rem] leading-[1.1] font-semibold tracking-[-0.015em] md:text-[2.875rem]"
+                : "font-display text-4xl leading-10 font-bold tracking-[-0.02em] text-title min-[24rem]:text-[2.5rem] md:text-[4rem] md:leading-16"
             }
           >
             Find the right company
           </h1>
           {!compact && (
-            <p className="mt-1.5 mb-4 text-soft md:mt-2 md:mb-6.5 md:text-lg">
+            <p className="mt-2 mb-4 text-soft md:mb-6 md:text-xl md:leading-8">
               Search by name, old name or company number
             </p>
           )}
 
-          {/* One white box on a wide screen. On a phone the filters sit under it. */}
+          {/* One glass bar on a wide screen. On a phone the filters sit under it. */}
           <form
             role="search"
-            className={`md:flex md:h-17 md:items-center md:rounded-2xl md:border md:border-pale md:bg-sheet md:pr-2.25 md:pl-5 md:shadow-box md:has-[#q:focus-visible]:outline-3 md:has-[#q:focus-visible]:outline-offset-2 md:has-[#q:focus-visible]:outline-accent ${compact ? "" : "xl:max-w-[46.25rem]"}`}
+            className={`md:glass md:flex md:h-18 md:items-center md:rounded-2xl md:pr-2 md:pl-5 md:has-[#q:focus-visible]:outline-3 md:has-[#q:focus-visible]:outline-offset-2 md:has-[#q:focus-visible]:outline-accent ${compact ? "" : "xl:max-w-[44rem]"}`}
             onSubmit={(e) => {
               e.preventDefault();
               input.current?.blur(); // puts the phone keyboard away
               if (pageParams) setCompact(true);
             }}
           >
-            <div className="flex h-15.5 items-center rounded-2xl border border-pale bg-sheet pr-1.75 shadow-box max-md:has-[#q:focus-visible]:outline-3 max-md:has-[#q:focus-visible]:outline-offset-2 max-md:has-[#q:focus-visible]:outline-accent md:contents">
+            <div className="glass flex h-16 items-center rounded-2xl pr-1.75 max-md:has-[#q:focus-visible]:outline-3 max-md:has-[#q:focus-visible]:outline-offset-2 max-md:has-[#q:focus-visible]:outline-accent md:contents">
               <SearchIcon className="hidden shrink-0 stroke-accent md:block" />
               <div className="relative h-full min-w-0 flex-1">
                 <label htmlFor="q" className="sr-only">
@@ -168,7 +167,7 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
               <button
                 type="submit"
                 aria-label="Search"
-                className="grid size-11.5 shrink-0 place-items-center rounded-xl bg-accent hover:opacity-90 md:hidden"
+                className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent hover:opacity-90 md:hidden"
               >
                 <SearchIcon className="stroke-on-accent" />
               </button>
@@ -197,16 +196,16 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
                 }}
               />
             </div>
-            <button type="submit" className={`ml-1 min-h-12.5 px-6! max-md:hidden ${mainButtonStyle}`}>
+            <button type="submit" className={`ml-1 min-h-14 px-6! max-md:hidden ${mainButtonStyle}`}>
               Search
             </button>
           </form>
           {!compact && (
             <>
-              <Examples onSearch={searchFor} className="mt-4 max-md:hidden xl:pb-8" />
+              <Examples onSearch={searchFor} className="mt-4 max-md:hidden xl:pb-12" />
               {/* Below a wide screen it makes way for the results. It sits under the box, so nothing above moves. */}
-              <Drawing
-                className={`mx-auto mt-3.5 h-35 w-75 max-w-full xl:absolute xl:right-8 xl:bottom-0 xl:mt-0 xl:h-59 xl:w-107.5 ${pageParams ? "max-xl:hidden" : ""}`}
+              <HeroPicture
+                className={`mx-auto mt-3 aspect-[320/217] w-80 max-w-full xl:absolute xl:right-2 xl:bottom-6 xl:m-0 xl:aspect-auto xl:h-80 xl:w-118 ${pageParams ? "max-xl:hidden" : ""}`}
               />
               {pageParams && <div className="h-4 xl:hidden" />}
             </>
@@ -218,10 +217,7 @@ export function SearchPage({ companies, states, first }: SearchPageProps) {
         {announcement}
       </p>
 
-      <div
-        className="mx-auto w-full max-w-[79rem] px-4 pt-5.5 pb-12 md:px-8 md:pt-8"
-        aria-busy={phase === "loading"}
-      >
+      <div className={`${pageWidth} pt-5.5 pb-12 md:pt-10`} aria-busy={phase === "loading"}>
         {phase === "idle" && (
           <HomeStart
             onSearch={searchFor}

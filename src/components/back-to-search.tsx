@@ -12,7 +12,7 @@ export function BackToSearch() {
   return (
     <Link
       href={params ? `/?${params}` : "/"}
-      className="inline-flex min-h-12 items-center font-semibold text-accent underline underline-offset-4"
+      className="inline-flex min-h-12 items-center font-semibold text-accent underline-offset-4 hover:underline"
     >
       {params ? "Back to results" : "Search companies"}
     </Link>
