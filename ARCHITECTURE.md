@@ -24,7 +24,7 @@ Someone types **"kaveria trading"** and picks **Karnataka**.
 
 Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts) finds companies with the same or a similar name, and warns if the company's old name now belongs to someone else.
 
-**When step 4 finds nothing as typed,** the search tries again in a fixed order and says what it changed. It leaves out a state, status, year or words like "The" ([extra-words.ts](src/lib/search/extra-words.ts)), then forgives spelling, then reads a first word such as "Delhi" as a state, then shortens repeated letters. If there is still nothing, or only close spellings, it splits joined words such as "vasundraelect" ([split-words.ts](src/lib/search/split-words.ts)). Every part must then be in the name found, or be a full state name. Last of all, it corrects the first word if one company's first word is clearly the closest, so "vasunmdr" finds Vasundhra, or if one clearly sounds the same, so "yasodip agro" finds Yashodeep Agro ([correct-first-word.ts](src/lib/search/correct-first-word.ts)).
+**When step 4 finds nothing as typed,** the search tries again in a fixed order and says what it changed. It leaves out a state, status, year or words like "The" and "branch" ([extra-words.ts](src/lib/search/extra-words.ts)), then forgives spelling, then reads a first word such as "Delhi" as a state, then shortens repeated letters. If there is still nothing, or only close spellings, it splits joined words such as "vasundraelect" ([split-words.ts](src/lib/search/split-words.ts)). Every part must then be in the name found, or be a full state name. Last of all, it corrects the first word if one company's first word is clearly the closest, so "vasunmdr" finds Vasundhra, or if one clearly sounds the same, so "yasodip agro" finds Yashodeep Agro ([correct-first-word.ts](src/lib/search/correct-first-word.ts)).
 
 ## Two-step search
 
@@ -32,7 +32,7 @@ Opening one goes to `/company/<number>`. [related.ts](src/lib/search/related.ts)
 
 **Step 2: guesses.** Only when step 1 finds nothing does the search forgive spelling and missing spaces, in the order described above. Every name found by changing the spelling is marked `misspelling`, however well it fits after the correction. One case here isn't a guess about spelling: in "Delhi Foods", Delhi is read as a state, and the companies are ordinary matches for "Foods". When every result corrects to the same words, the page shows what the right spelling would show, in the same order.
 
-A company number follows the same idea: the number as typed first, then the closest number with at most two mistakes.
+A company number is stricter. If nobody has the number, the page says so. A number with at most two mistakes goes under "Closest names (not a match)", and counts as a match only when that company's own name is typed beside it.
 
 **Why it is automatic.** Someone who mistypes a name should not have to notice the mistake, or press "Did you mean", to see the company. It is safe because it only happens when the other choice is an empty page, and because the page says so.
 
@@ -42,7 +42,9 @@ A company number follows the same idea: the number as typed first, then the clos
 |---|---|
 | Every result corrects to the same words | "Showing results for **Vasundhra**", with the corrected words in bold, then: No company matches "vasunmdr" as typed |
 | The results correct to different names, as with `kaveria t` | "No exact match, showing close spellings" |
-| The company number was close | "No company has this number, showing the closest one" |
+| Nobody has the company number | "No company matches" it, with a close number under "Closest names (not a match)" |
+| The same, with the right name beside it | "No company has this number, showing the closest one" |
+| Every word is related to a real name, as in `Kaveriya Traders` | "Did you mean Kaveriya Trading?" |
 | The filters hide every result | "Nothing matches with these filters", and how many are hidden |
 | Step 2 finds nothing either | "No company matches" what was typed, sometimes with "Closest names (not a match)" |
 
@@ -68,13 +70,15 @@ Corrected names are listed under the heading "Close spelling", never "Exact name
 
 | Searches | Right one first, before | After |
 |---|---|---|
-| Hand-written (17) | 12 (70.5%) | 16 (94.1%) |
+| Hand-written (17) | 12 (70.5%) | 17 (100%) |
 | Generated from the list (2,244) | 2,230 (99.3%) | 2,244 (100%) |
-| All failures | 19 | 1 |
+| All failures | 19 | 0 |
 
 Three fixes made the difference: "in" before a state ("Foods in Delhi") was read as the start of "India", a year did not put its companies first, and "textile companies in Kerala" found nothing. One of them exposed a gap in the report itself, which had accepted wrong companies when the right one was missing. Counted the stricter way used today, the old search had 44 failures, not 19.
 
-The one failure left is "Manthan Logistics, Telangana branch".
+The last failure was "Manthan Logistics, Telangana branch", fixed by leaving out words such as "branch" and "head office".
+
+One expected answer changed later. 100 generated searches have a company number with one wrong digit. They used to pass when the closest company was shown as a match. Now they pass only when nothing is.
 
 **How much to trust this.** The generated searches are made from the same list and test what I thought of, so 100% there does not mean real people always succeed. The hand-written ones are better evidence, but there are only 17. A third group of 69 searches was written by an AI. They all pass, and are counted apart because no real person typed them.
 
@@ -137,7 +141,6 @@ The page and the API's request and response could stay much as they are. The sea
 | `vasundhraele` | Nothing is found | An unfinished word joined to a name needs at least four letters; `vasundhraelec` works |
 | `kaveripackaging` | Finds Kaveriya Packaging as a close spelling | The page labels it, but "Kaveri" could be another company |
 | `Chandra Textiles` | Finds Chandika Textiles as a close spelling | "Chandra" is a real word, but one that is not in the list |
-| `Manthan Logistics, Telangana branch` | No match, only the closest names | Ignoring more words risks dropping part of a real name |
 
 A few unlisted names that look like a listed one are corrected to it, such as Sahara to Sahyadriya. The page never shows them as an exact match.
 
