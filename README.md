@@ -61,4 +61,4 @@ To change the data, edit `companies.csv` and build again. A bad row stops the bu
 
 ## AI chats
 
-The AI chats for this project are in [ai-chats](ai-chats). The Claude Code chats were exported by a script from the saved chat files, and the ChatGPT chat with a chat exporter. The prompts, replies and mistakes are as they happened. Private details, such as personal file lists and account names, were cut and marked "[personal details removed]". Pictures are marked "not included".
+The AI chats for this project are in [ai-chats](ai-chats). The Claude Code chats were exported by a script from the saved chat files, and the ChatGPT chats with a chat exporter. The prompts, replies and mistakes are as they happened. Private details, such as personal file lists and account names, were cut and marked "[personal details removed]". Pictures are marked "not included".
