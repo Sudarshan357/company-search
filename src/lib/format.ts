@@ -18,5 +18,13 @@ export const formatDate = (date: string) =>
     timeZone: "UTC",
   });
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2019-01-05" -> "5 Jan 2019". Written out, because browsers disagree on "Sep" and "Sept". */
+export function formatShortDate(date: string): string {
+  const [year, month, day] = date.split("-");
+  return `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`;
+}
+
 /** 1 -> "1 company", 5 -> "5 companies" */
 export const countCompanies = (n: number) => `${n} ${n === 1 ? "company" : "companies"}`;

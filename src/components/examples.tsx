@@ -6,20 +6,30 @@ const EXAMPLES = [
 ] as const;
 
 /** Searches to tap, each showing something the search can do. */
-export function Examples({ onSearch }: { onSearch: (text: string) => void }) {
+export function Examples({
+  onSearch,
+  className = "",
+}: {
+  onSearch: (text: string) => void;
+  className?: string;
+}) {
   return (
-    <section>
-      <h2 className="font-semibold">Try an example</h2>
-      <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-sheet">
+    <section aria-label="Try an example" className={`flex flex-wrap items-center gap-2.5 ${className}`}>
+      <p aria-hidden className="text-muted">
+        Try
+      </p>
+      <ul className="contents">
         {EXAMPLES.map(([example, what]) => (
-          <li key={example} className="group">
+          <li key={example}>
+            {/* Easy to tap: the area reaches a little past the edge. */}
             <button
               type="button"
+              title={what}
               onClick={() => onSearch(example)}
-              className="w-full px-4 py-3 text-left hover:bg-hover group-first:rounded-t-xl group-last:rounded-b-xl focus-visible:-outline-offset-3 md:px-5"
+              className="relative rounded-full border border-pale bg-sheet px-3.5 py-1 font-semibold text-accent after:absolute after:-inset-1.25 hover:bg-hover"
             >
-              <span className="block font-semibold break-words text-accent">{example}</span>
-              <span className="block text-muted">{what}</span>
+              {example}
+              <span className="sr-only">. {what}</span>
             </button>
           </li>
         ))}

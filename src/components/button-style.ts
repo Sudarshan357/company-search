@@ -1,2 +1,4 @@
-export const buttonStyle =
-  "inline-flex min-h-12 items-center rounded-xl border border-edge bg-sheet px-4 font-semibold text-accent hover:bg-notice";
+const shape = "inline-flex min-h-12 items-center rounded-xl px-4 font-semibold";
+
+export const buttonStyle = `${shape} border border-edge bg-sheet text-accent hover:bg-notice`;
+export const mainButtonStyle = `${shape} bg-accent text-on-accent hover:opacity-90`;

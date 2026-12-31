@@ -1,6 +1,7 @@
 import data from "../../data/companies.json";
 import { createSearch } from "../search";
 import { createRelated } from "../search/related";
+import { aToZ } from "./a-to-z";
 import type { Company } from "./types";
 
 // The JSON was checked when it was generated from companies.csv.
@@ -22,7 +23,10 @@ export function getRelated(company: Company) {
 
 export const getAllCompanies = (): readonly Company[] => companies;
 
-/** For the header, so the numbers always match the data. */
+/** The home page sends only these, so it stays small. The rest load when asked for. */
+export const getFirstCompanies = (count: number) => aToZ(companies).slice(0, count);
+
+/** For the home page, so the numbers always match the data. */
 export const getStats = () => ({
   companies: companies.length,
   states: new Set(companies.map((c) => c.state)).size,

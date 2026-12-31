@@ -1,11 +1,14 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
-import { STATE_CODES, STATUSES } from "../lib/companies/types";
+import { useEffect, useRef, useState } from "react";
+import { STATE_CODES, STATUSES, type Company } from "../lib/companies/types";
 import { recallLimit, rememberLimit, rememberPageParams, toPageParams } from "../lib/last-search";
 import { MAX_QUERY_LENGTH } from "../lib/search/limits";
-import { buttonStyle } from "./button-style";
+import { buttonStyle, mainButtonStyle } from "./button-style";
+import { Drawing } from "./drawing";
+import { Examples } from "./examples";
+import { Filter } from "./filter";
 import { HomeStart } from "./home-start";
 import { Message } from "./message";
 import { PAGE_SIZE, Results } from "./results";
@@ -13,53 +16,29 @@ import { useSearch } from "./use-search";
 
 const STATES = Object.keys(STATE_CODES);
 
-function Filter({
-  label,
-  all,
-  options,
-  value,
-  onChange,
-  className,
-}: {
-  label: string;
-  all: string;
-  options: readonly string[];
-  value: string;
-  onChange: (value: string) => void;
-  className: string;
-}) {
-  const id = useId();
+function SearchIcon({ className }: { className: string }) {
   return (
-    <div className={`relative min-w-0 md:max-w-56 md:flex-1 ${className}`}>
-      {/* "All states" and "Kerala" already say what this is to anyone who can see it. */}
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`h-12 w-full appearance-none rounded-xl pr-[calc(16px+0.625rem)] pl-3 text-ellipsis text-ink ${value ? "bg-differs font-semibold" : "bg-sheet"}`}
-      >
-        <option value="">{all}</option>
-        {options.map((o) => (
-          <option key={o}>{o}</option>
-        ))}
-      </select>
-      {/* The browser's own arrow cannot be moved away from the edge. */}
-      <svg
-        data-arrow
-        aria-hidden
-        viewBox="0 0 10 6"
-        className="pointer-events-none absolute top-1/2 right-[16px] w-2.5 -translate-y-1/2 fill-none stroke-ink stroke-2"
-      >
-        <path d="m1 1 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </div>
+    // The opening ends on whichever of these the screen size shows.
+    <svg
+      data-search-icon
+      aria-hidden
+      viewBox="0 0 24 24"
+      className={`size-6 fill-none stroke-2 ${className}`}
+    >
+      <circle cx="10" cy="10" r="6.5" />
+      <path d="m15 15 6 6" strokeLinecap="round" />
+    </svg>
   );
 }
 
-export function SearchPage({ companies, states }: { companies: number; states: number }) {
+interface SearchPageProps {
+  companies: number;
+  states: number;
+  /** The first companies from A to Z, for the home page. */
+  first: Company[];
+}
+
+export function SearchPage({ companies, states, first }: SearchPageProps) {
   // The address holds the search, so reload, back and shared links all restore it.
   const address = useSearchParams();
   // A link can carry anything, so unknown filters are dropped.
@@ -72,6 +51,8 @@ export function SearchPage({ companies, states }: { companies: number; states: n
   const [status, setStatus] = useState(() => readFilter("status", STATUSES));
   const pageParams = toPageParams({ text, state, status });
   const [limit, setLimit] = useState(() => recallLimit(pageParams) ?? PAGE_SIZE);
+  // Results opened from a link start with the small top. Typing never changes it, so the box stays put.
+  const [compact, setCompact] = useState(pageParams !== "");
   const input = useRef<HTMLInputElement>(null);
   const { view, retry } = useSearch({ text, state, status, limit });
 
@@ -110,76 +91,89 @@ export function SearchPage({ companies, states }: { companies: number; states: n
 
   return (
     <main>
-      {/* The usual blue outline cannot be seen on blue, so focus is yellow here. */}
-      <div
-        data-search-area
-        className="border-b border-band bg-band text-white [--focus:var(--color-focus-on-band)]"
-      >
-        <div className="mx-auto w-full max-w-[79rem] px-4 pt-4 pb-4 md:px-8 md:pt-6 md:pb-6">
-          <h1 className="text-[1.75rem] leading-tight font-semibold md:text-[2rem]">
+      <div data-search-area className="bg-band">
+        <div
+          className={`relative mx-auto w-full max-w-[79rem] px-4 md:px-8 ${compact ? "py-4 md:py-6" : "pt-6 md:pt-11"}`}
+        >
+          <h1
+            className={
+              compact
+                ? "sr-only"
+                : "text-[2rem] leading-[1.1] font-semibold tracking-[-0.015em] md:text-[2.875rem]"
+            }
+          >
             Find the right company
           </h1>
+          {!compact && (
+            <p className="mt-1.5 mb-4 text-soft md:mt-2 md:mb-6.5 md:text-lg">
+              Search by name, old name or company number
+            </p>
+          )}
 
+          {/* One white box on a wide screen. On a phone the filters sit under it. */}
           <form
             role="search"
-            className="mt-2"
+            className={`md:flex md:h-17 md:items-center md:rounded-2xl md:border md:border-pale md:bg-sheet md:pr-2.25 md:pl-5 md:shadow-box md:has-[#q:focus-visible]:outline-3 md:has-[#q:focus-visible]:outline-offset-2 md:has-[#q:focus-visible]:outline-accent ${compact ? "" : "xl:max-w-[46.25rem]"}`}
             onSubmit={(e) => {
               e.preventDefault();
               input.current?.blur(); // puts the phone keyboard away
+              if (pageParams) setCompact(true);
             }}
           >
-            <label htmlFor="q">Company name, old name or company number</label>
-            <div className="relative mt-1.5">
-              <svg
-                data-search-icon
-                aria-hidden
-                viewBox="0 0 24 24"
-                className="pointer-events-none absolute top-1/2 left-3.5 size-6 -translate-y-1/2 fill-none stroke-accent stroke-[2.5]"
-              >
-                <circle cx="10" cy="10" r="6.5" />
-                <path d="m15 15 6 6" strokeLinecap="round" />
-              </svg>
-              <input
-                ref={input}
-                id="q"
-                type="text"
-                enterKeyHint="search"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                placeholder=" "
-                value={text}
-                onChange={(e) => searchFor(e.target.value)}
-                className="peer h-16 w-full rounded-2xl bg-sheet pr-18 text-ink pl-12 text-lg md:pr-20 md:pl-13 md:text-xl"
-              />
-              {/* A real placeholder cannot differ by screen size. This shows only while the box is empty. */}
-              <span
-                data-hint
-                aria-hidden
-                className="pointer-events-none invisible absolute inset-y-0 right-3 left-12 flex items-center text-lg leading-none text-muted select-none peer-placeholder-shown:visible md:left-13 md:text-xl"
-              >
-                <span>
-                  Try Vasundhra Chemicals<span className="hidden md:inline"> or a company number</span>
-                </span>
-              </span>
-              {text && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    searchFor("");
-                    input.current?.focus();
-                  }}
-                  className="absolute inset-y-2 right-1.5 min-w-14 rounded-xl px-2.5 font-semibold text-accent [--focus:var(--color-accent)] hover:bg-notice focus-visible:-outline-offset-3"
+            <div className="flex h-15.5 items-center rounded-2xl border border-pale bg-sheet pr-1.75 shadow-box max-md:has-[#q:focus-visible]:outline-3 max-md:has-[#q:focus-visible]:outline-offset-2 max-md:has-[#q:focus-visible]:outline-accent md:contents">
+              <SearchIcon className="hidden shrink-0 stroke-accent md:block" />
+              <div className="relative h-full min-w-0 flex-1">
+                <label htmlFor="q" className="sr-only">
+                  Company name, old name or company number
+                </label>
+                {/* The room for Clear is always kept, so typing never changes the box. */}
+                <input
+                  ref={input}
+                  id="q"
+                  type="text"
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  placeholder=" "
+                  value={text}
+                  onChange={(e) => searchFor(e.target.value)}
+                  className="peer size-full rounded-2xl bg-transparent pr-16 pl-4 text-lg focus-visible:outline-none md:pl-3.5 md:text-[1.1875rem]"
+                />
+                {/* A real placeholder would be cut off with large text. This shows only while the box is empty. */}
+                <span
+                  data-hint
+                  aria-hidden
+                  className="pointer-events-none invisible absolute inset-y-0 right-1 left-4 flex items-center text-lg leading-none text-muted select-none peer-placeholder-shown:visible md:left-3.5 md:text-[1.1875rem]"
                 >
-                  Clear
-                </button>
-              )}
+                  <span>
+                    Try Vasundhra Chemicals
+                    <span className={`hidden ${compact ? "xl:inline" : ""}`}> or a company number</span>
+                  </span>
+                </span>
+                {text && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      searchFor("");
+                      input.current?.focus();
+                    }}
+                    className="absolute inset-y-2 right-1 min-w-14 rounded-xl px-2 font-semibold text-accent hover:bg-notice focus-visible:-outline-offset-3"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <button
+                type="submit"
+                aria-label="Search"
+                className="grid size-11.5 shrink-0 place-items-center rounded-xl bg-accent hover:opacity-90 md:hidden"
+              >
+                <SearchIcon className="stroke-on-accent" />
+              </button>
             </div>
-            <p className="mt-1.5 md:text-sm">
-              Searching {companies} companies in {states} states
-            </p>
-            <div className="mt-3 flex flex-col gap-3 min-[20rem]:flex-row">
+            <div className="mt-3 flex flex-col gap-3 min-[20rem]:flex-row md:contents">
               <Filter
                 label="State"
                 className="flex-5"
@@ -203,7 +197,20 @@ export function SearchPage({ companies, states }: { companies: number; states: n
                 }}
               />
             </div>
+            <button type="submit" className={`ml-1 min-h-12.5 px-6! max-md:hidden ${mainButtonStyle}`}>
+              Search
+            </button>
           </form>
+          {!compact && (
+            <>
+              <Examples onSearch={searchFor} className="mt-4 max-md:hidden xl:pb-8" />
+              {/* Below a wide screen it makes way for the results. It sits under the box, so nothing above moves. */}
+              <Drawing
+                className={`mx-auto mt-3.5 h-35 w-75 max-w-full xl:absolute xl:right-8 xl:bottom-0 xl:mt-0 xl:h-59 xl:w-107.5 ${pageParams ? "max-xl:hidden" : ""}`}
+              />
+              {pageParams && <div className="h-4 xl:hidden" />}
+            </>
+          )}
         </div>
       </div>
 
@@ -212,10 +219,18 @@ export function SearchPage({ companies, states }: { companies: number; states: n
       </p>
 
       <div
-        className="mx-auto w-full max-w-[79rem] px-4 pt-4 pb-12 md:px-8 md:pt-6"
+        className="mx-auto w-full max-w-[79rem] px-4 pt-5.5 pb-12 md:px-8 md:pt-8"
         aria-busy={phase === "loading"}
       >
-        {phase === "idle" && <HomeStart onSearch={searchFor} />}
+        {phase === "idle" && (
+          <HomeStart
+            onSearch={searchFor}
+            first={first}
+            companies={companies}
+            states={states}
+            hasExamples={!compact}
+          />
+        )}
         {phase === "too_long" && (
           <Message
             title={`That’s too long to be a company name. Keep it under ${MAX_QUERY_LENGTH} characters.`}

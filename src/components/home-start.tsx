@@ -1,3 +1,5 @@
+import type { Company } from "../lib/companies/types";
+import { AllCompanies } from "./all-companies";
 import { CompanyNumber, numberParts } from "./company-number";
 import { Examples } from "./examples";
 
@@ -13,37 +15,53 @@ const MEANINGS = [
 
 function NumberGuide() {
   return (
-    <section>
-      <h2 className="font-semibold">How to read a company number</h2>
-      <div className="mt-3 rounded-xl border border-line bg-sheet px-4 py-3 md:px-5">
-        <p className="text-lg">
-          <CompanyNumber number={SAMPLE_NUMBER} />
-        </p>
-        <dl className="mt-2 space-y-1.5 border-t border-line pt-3">
-          {numberParts(SAMPLE_NUMBER).map((part, i) => (
-            <div
-              key={part}
-              className="grid min-[20rem]:grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-3"
-            >
-              <dt className="font-mono">{part}</dt>
-              <dd className="text-muted">{MEANINGS[i]}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+    <section className="mt-8 rounded-card border border-line bg-sheet px-4 py-5 md:px-6">
+      <h2 className="text-lg font-semibold">How to read a company number</h2>
+      <p className="mt-2 text-lg lg:sr-only">
+        <CompanyNumber number={SAMPLE_NUMBER} />
+      </p>
+      <dl className="mt-3 grid gap-x-5 gap-y-2 max-lg:border-t max-lg:border-line max-lg:pt-3 lg:grid-cols-[1.7fr_1fr_1fr_1.5fr_1.2fr]">
+        {numberParts(SAMPLE_NUMBER).map((part, i) => (
+          <div
+            key={part}
+            className="grid items-baseline gap-x-3 max-lg:min-[20rem]:grid-cols-[4.5rem_minmax(0,1fr)] lg:content-start"
+          >
+            <dt className="font-mono lg:mb-1 lg:justify-self-start lg:border-b-3 lg:border-pale lg:text-[1.5625rem]">
+              {part}
+            </dt>
+            <dd className="text-muted">{MEANINGS[i]}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
 
+interface HomeStartProps {
+  onSearch: (text: string) => void;
+  first: Company[];
+  companies: number;
+  states: number;
+  /** The examples are already under the search box on a wide screen. */
+  hasExamples: boolean;
+}
+
 /** Shown until something is typed or filtered. */
-export function HomeStart({ onSearch }: { onSearch: (text: string) => void }) {
+export function HomeStart({ onSearch, first, companies, states, hasExamples }: HomeStartProps) {
   return (
     <>
-      <p>Different companies can share a name. Search, then check the details before you pick.</p>
-      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
-        <Examples onSearch={onSearch} />
-        <NumberGuide />
+      <div className="gap-x-3 md:flex md:flex-wrap md:items-baseline">
+        <h2 className="text-2xl font-semibold">All companies</h2>
+        <p className="text-muted">
+          {companies} companies in {states} states, A to Z
+        </p>
       </div>
+      <p className="mt-1 mb-3.5">
+        Different companies can share a name. Search, then check the details before you pick.
+      </p>
+      <AllCompanies first={first} total={companies} />
+      <Examples onSearch={onSearch} className={`mt-6 ${hasExamples ? "md:hidden" : ""}`} />
+      <NumberGuide />
     </>
   );
 }

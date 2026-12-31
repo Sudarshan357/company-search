@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -21,16 +22,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-IN" className={`${sans.variable} ${mono.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <header className="border-b border-line bg-sheet">
-          <div className="mx-auto w-full max-w-[79rem] px-4 py-1 md:px-8">
+          <div className="mx-auto w-full max-w-[79rem] flex flex-wrap items-center justify-between gap-x-3 px-4 py-2.5 md:px-8">
             {/* A full page load on purpose: it always gives a fresh, empty search. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/" className="inline-flex min-h-12 items-center gap-2 font-semibold">
-              <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-accent stroke-3">
-                <circle cx="10" cy="10" r="6.5" />
-                <path d="m15 15 6 6" strokeLinecap="round" />
-              </svg>
+            <a
+              href="/"
+              className="inline-flex min-h-12 items-center gap-2.5 text-lg font-semibold min-[24rem]:text-xl"
+            >
+              <span className="grid size-8.5 shrink-0 place-items-center rounded-[0.5625rem] bg-accent">
+                <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-on-accent stroke-2">
+                  <circle cx="10" cy="10" r="6.5" />
+                  <path d="m15 15 6 6" strokeLinecap="round" />
+                </svg>
+              </span>
               Company search
             </a>
+            <Link
+              href="/companies"
+              prefetch={false}
+              className="inline-flex min-h-12 items-center font-semibold text-accent underline-offset-4 hover:underline"
+            >
+              Browse all
+            </Link>
           </div>
         </header>
         <div className="flex-1">{children}</div>

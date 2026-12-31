@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 import { BackToSearch } from "../../components/back-to-search";
 import { CompanyList } from "../../components/company-list";
+import { aToZ } from "../../lib/companies/a-to-z";
 import { getAllCompanies } from "../../lib/companies/service";
-import type { Company } from "../../lib/companies/types";
 
 export const metadata: Metadata = { title: "All companies" };
 
-/** The same order as the search uses for lists with no best match. */
-const sortText = (c: Company) => [c.name, c.state, c.incorporated, c.companyNumber].join("|");
-
 /** Everything, A to Z. Built ahead of time, so it needs no search. */
 export default function AllCompaniesPage() {
-  const companies = [...getAllCompanies()].sort((a, b) => (sortText(a) < sortText(b) ? -1 : 1));
+  const companies = aToZ(getAllCompanies());
   const sameName = new Map<string, number>();
   for (const { name } of companies) sameName.set(name, (sameName.get(name) ?? 0) + 1);
   const letters = [...new Set(companies.map((c) => c.name[0]!))];
