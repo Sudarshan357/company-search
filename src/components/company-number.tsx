@@ -16,7 +16,8 @@ export function CompanyNumber({ number }: { number: string }) {
   return (
     <span className="relative font-mono whitespace-nowrap">
       <span className="sr-only select-none">{number}</span>
-      <span aria-hidden>
+      {/* One click selects all of it, ready to copy. */}
+      <span aria-hidden className="select-all">
         {numberParts(number).map((part, i) => (
           <span key={i} className={i > 0 ? "ml-[0.4em]" : undefined}>
             {part}

@@ -47,7 +47,7 @@ function Filter({
   );
 }
 
-export function SearchPage() {
+export function SearchPage({ companies, states }: { companies: number; states: number }) {
   // The address holds the search, so reload, back and shared links all restore it.
   const address = useSearchParams();
   // A link can carry anything, so unknown filters are dropped.
@@ -144,6 +144,9 @@ export function SearchPage() {
                 </button>
               )}
             </div>
+            <p className="mt-1.5 text-muted md:text-sm">
+              Searching {companies} companies in {states} states
+            </p>
             <div className="mt-3 flex gap-3">
               <Filter
                 label="State"
